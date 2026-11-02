@@ -34,7 +34,7 @@ gives the figure or table each script produces in the submitted manuscript
 | 5b | `Fig5prepost_paired_PSD.m` | same-day pre- vs post-stimulation comparison | Fig. S3 | minutes |
 | 6 | `Fig6_LASSO_classification.m` | stimulus-free classifier, 30 repeated inner splits (needs 2 and 5) | Fig. 7a-c | ~15 min |
 | 6b | `Fig6b_LASSO_windowmean.m` | feature-set comparison: spectra alone, + window means, + peaks (needs 2b and 5) | Fig. 7d-f | ~20 min |
-| 7 | `Fig1_design_overview.m` | experimental design (needs outputs of 1) | Fig. 1 | seconds |
+| 7 | `Fig1_design_overview.m` | experimental design (needs outputs of 1); the article figure was finished by hand (montage drawing, histology, rig photo) | Fig. 1 | seconds |
 | S | `FigS4_peak_censoring.m` | peak latencies of every component and the P2 window-edge censoring | Fig. S1 | seconds |
 
 Analyses run for the paper but not reported as figures (quality control,

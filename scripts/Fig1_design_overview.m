@@ -68,20 +68,23 @@ text(ax, -0.02, 1.15, 'b', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSiz
 % ---- (c) one recording day ----------------------------------------------
 ax = axes(fig, 'Position', [0.33 0.55 0.63 0.17]); hold(ax, 'on');
 boxes = {sprintf('Head fixation\nacclimation\n15 min'), ...
+         sprintf('Pre-stimulus\nresting state\n10 min'), ...
          sprintf('Auditory\n200 noise bursts\n80 dB, 100 ms\nISI 3 s'), ...
          sprintf('Visual\n200 LED flashes\n500 ms\nISI 3 s'), ...
-         sprintf('Basal\nresting state')};
-for k = 1:4
+         sprintf('Post-stimulus\nresting state\n10 min')};
+gapLabel = {'', '', '2 min', '2 min'};   % interval before the next block
+nBox = numel(boxes);
+for k = 1:nBox
     x0 = (k-1)*2.6;
     rectangle(ax, 'Position', [x0 0 2.2 1], 'Curvature', 0.12, 'FaceColor', [0.94 0.94 0.94], 'EdgeColor', [0.5 0.5 0.5]);
     text(ax, x0 + 1.1, 0.5, boxes{k}, 'HorizontalAlignment', 'center', 'FontSize', 5.8);
-    if k < 4   % arrow to the next box, with the inter-block interval above it
+    if k < nBox   % arrow to the next box, with the inter-block interval above it
         plot(ax, [x0+2.25 x0+2.5], [0.5 0.5], 'k', 'LineWidth', 0.8);
         plot(ax, x0+2.55, 0.5, 'k>', 'MarkerFaceColor', 'k', 'MarkerSize', 2.5);
-        text(ax, x0 + 2.4, 0.78, '2 min', 'HorizontalAlignment', 'center', 'FontSize', 5, 'Color', [0.4 0.4 0.4]);
+        text(ax, x0 + 2.4, 1.1, gapLabel{k}, 'HorizontalAlignment', 'center', 'FontSize', 5, 'Color', [0.4 0.4 0.4]);
     end
 end
-set(ax, 'XLim', [-0.15 10.15], 'YLim', [-0.15 1.15], 'XColor', 'none', 'YColor', 'none');
+set(ax, 'XLim', [-0.15 (nBox-1)*2.6 + 2.35], 'YLim', [-0.15 1.25], 'XColor', 'none', 'YColor', 'none');
 title(ax, 'Structure of one recording session', 'FontSize', 8);
 text(ax, -0.02, 1.12, 'c', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11);
 
