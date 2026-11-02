@@ -70,8 +70,13 @@ independent component analysis and epoching into single trials) and the
 session-level derived data are available from the corresponding author,
 Shu-Ling Chiu, on reasonable request.
 
-## Licence and authorship
+## Licence
 
-The code is released under the MIT licence (see `LICENSE`). It was written by
-Ming-Ching Chiang with the assistance of an AI coding assistant (Claude,
-Anthropic); every analysis was specified, checked and run by the author.
+The code is released under the MIT licence (see `LICENSE`).
+
+## Use of AI tools
+
+The code was written and revised by Ming-Ching Chiang with the assistance of
+large language models, Claude Sonnet 5.5 and Claude Opus 5.5 (Anthropic), used
+through Claude Code in 2026. The author specified every analysis, reviewed every
+line of code and verified its output. The models are not authors of this work.
