@@ -1,0 +1,21 @@
+# This repository publishes the analysis code only.  The project folder also
+# holds the recordings (~27 GB), derived data, results, figures and the
+# manuscript, so everything is ignored by default and the public files are
+# listed explicitly below.  The data are available from the corresponding
+# author on reasonable request (see README.md).
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/CITATION.cff
+!/scripts/
+
+# inside scripts/: MATLAB code and its README only
+/scripts/*
+!/scripts/*.m
+!/scripts/README.md
+
+# editor and OS files
+.DS_Store
+*.asv
+*.m~

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the article it accompanies and this software."
+title: "GluA1A636T_EEG: analysis code for epidural EEG in Gria1-A636T mice"
+type: software
+authors:
+  - family-names: Chiang
+    given-names: Ming-Ching
+    affiliation: "Taiwan International Graduate Program in Interdisciplinary Neuroscience, Academia Sinica, Taipei, Taiwan"
+repository-code: "https://github.com/MingChingChiang/GluA1A636T_EEG"
+license: MIT
+version: "1.0.0"
+date-released: "2026-11-02"
+keywords:
+  - EEG
+  - AMPA receptor
+  - GRIA1
+  - autism
+  - mouse
+  - MATLAB

@@ -1,0 +1,72 @@
+# Analysis scripts — Gria1-A636T mouse EEG
+
+All scripts are plain MATLAB scripts (no user-defined functions). Open any of
+them in MATLAB and press **Run**; every path is resolved relative to the
+`scripts` folder, so the whole project folder can be copied to another computer.
+
+## Requirements
+- MATLAB R2024b (tested), Statistics and Machine Learning Toolbox, Signal Processing Toolbox, Image Processing Toolbox (`bwconncomp`, for the time-frequency cluster test)
+- Open Ephys analysis-tools (`load_open_ephys_data_faster.m`) for the two scripts that read the raw
+  stimulus-free recordings, found the same way as EEGLAB (`<project>/toolboxes/analysis-tools*`)
+- EEGLAB 2020.0 (only `S1_extract_ERP_features.m` uses `newtimef.m` for ERSP/ITC).
+  Either have EEGLAB on the MATLAB path or copy an EEGLAB folder to
+  `<project>/toolboxes/eeglab*` — `config_project.m` finds it automatically.
+
+## Run order
+
+Script file names keep the figure numbers of an earlier draft; the last column
+gives the figure or table each script produces in the submitted manuscript
+(v8.3).
+
+| Step | Script | Purpose | Manuscript | Runtime |
+|---|---|---|---|---|
+| 0 | `S0_build_session_table.m` | session / animal / cohort table | - | seconds |
+| 1 | `S1_extract_ERP_features.m` | reads the 14 GB of single trials once; ERP, components, ERSP/ITC | - | ~75 min |
+| 1b | `S2_extract_connectivity_spectra.m` | reads the trials again for per-frequency wPLI (needed by the cluster test) | - | ~25 min |
+| 2 | `Fig2_AEP_VEP.m` | evoked-potential traces, fixed-window mean potentials (the primary evoked measure) and peak components | Fig. 3 | ~1 min |
+| 2b | `Fig2b_ERP_window_means.m` | standalone window-mean statistics, including the confirmatory Holm family | Table 1 | seconds |
+| 3 | `Fig3_ERSP_ITC.m` | time-frequency maps with cluster outlines, band x area summaries, early-window gamma ITC | Fig. 4 | ~2 min |
+| 3b | `Fig3b_early_gamma_ITC.m` | standalone early-window gamma ITC statistics | Fig. 4e; Table 2 | seconds |
+| 4 | `Fig4_connectivity.m` | wPLI area matrices and network views + cluster permutation test | Fig. 5, Fig. S2 | ~70 min first run, seconds after |
+| 4b | `Fig4_make_composite.m` | assembles the connectivity composites | Fig. 5, Fig. S2 | seconds |
+| 5 | `Fig5_basal_PSD.m` | post-stimulation resting spectra + basal features | Fig. 6 | seconds |
+| 5a | `Fig5pre_prestim_basal_PSD.m` | pre-stimulus resting spectra (from the raw recordings) | Fig. 2 | minutes |
+| 5b | `Fig5prepost_paired_PSD.m` | same-day pre- vs post-stimulation comparison | Fig. S3 | minutes |
+| 6 | `Fig6_LASSO_classification.m` | stimulus-free classifier, 30 repeated inner splits (needs 2 and 5) | Fig. 7a-c | ~15 min |
+| 6b | `Fig6b_LASSO_windowmean.m` | feature-set comparison: spectra alone, + window means, + peaks (needs 2b and 5) | Fig. 7d-f | ~20 min |
+| 7 | `Fig1_design_overview.m` | experimental design (needs outputs of 1) | Fig. 1 | seconds |
+| S | `FigS4_peak_censoring.m` | peak latencies of every component and the P2 window-edge censoring | Fig. S1 | seconds |
+
+Analyses run for the paper but not reported as figures (quality control,
+cohort effects, effect size and ICC, connectivity estimator): `FigS1_QC.m`,
+`FigS2_cohort.m`, `FigS3_effectsize_ICC.m`, `FigS3b_ICC_windowmean_earlyITC.m`,
+`FigS5_connectivity_estimator.m`, `band_sensitivity.m`.
+
+`config_project.m` holds every shared setting (paths, channel map, bands,
+colours, ERP component windows) and is executed by each script.
+
+Outputs: `Figures/*.png` + `*.svg` + `*.pdf`, `Results/*.csv` (statistics tables),
+`Results/derived/*.mat` (intermediate data).
+
+Two scripts cache their slowest step in `Results/derived/`: `Fig4_connectivity.m`
+(the 20000-shuffle permutation test) and `Fig6_LASSO_classification.m` (the
+cross-validation). Delete the corresponding `.mat` file to force a full re-run.
+
+## Analysis notes
+
+**Line-noise notch in the resting spectra.** The spectrum panels draw the
+notch-filtered spectra, so 60 Hz appears as a narrow dip. Band power and the
+1/f fit use the unfiltered spectra with 55-65 Hz excluded, because the notch
+pushes power below its true value inside the stop band.
+
+**Frequency bands.** `config_project.m` defines
+
+```matlab
+bandEdges = [1 4; 5 8; 9 12; 14 30; 31 55; 65 100];   % both ends inclusive
+```
+
+which is non-overlapping, with small unassigned gaps between bands and the
+55-65 Hz line-noise exclusion. The article gives the bands in this form.
+`band_sensitivity.m` repeats the resting-spectra statistics with the contiguous
+(1-4, 4-8, ...) and half-open conventions; only theta is sensitive to where
+its lower edge sits, because power falls steeply between 4 and 5 Hz.
