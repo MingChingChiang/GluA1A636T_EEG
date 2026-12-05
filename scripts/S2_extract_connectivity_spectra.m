@@ -94,9 +94,14 @@ for d = 1:size(datasets, 1)
         X = double(C{s});                       % 8 x trials x 8001
 
         % ---- baseline correction and trial screening (identical to S1) ----
+        % flat / non-finite trials (e.g. the all-zero trial 1 of every VEP
+        % session) are dropped on all channels, as in S1 step 2a
+        nonFinite = squeeze(any(~isfinite(X), 3));
+        flatChan  = squeeze(max(X, [], 3) - min(X, [], 3)) == 0;
+        badFlat   = any(nonFinite | flatChan, 1);
         X = X - mean(X(:, :, tBase), 3);
         p2p = squeeze(max(X(:, :, tScreen), [], 3) - min(X(:, :, tScreen), [], 3));
-        badTrial = any(p2p > screenFactor * median(p2p, 2), 1);
+        badTrial = any(p2p > screenFactor * median(p2p, 2), 1) | badFlat;
         X = X(:, ~badTrial, :);
 
         Xd = X(:, :, tDown);                    % 8 x trials x 2001 at 500 Hz

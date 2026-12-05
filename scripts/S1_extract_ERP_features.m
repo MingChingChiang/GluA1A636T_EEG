@@ -99,6 +99,7 @@ for d = 1:size(datasets, 1)
     erp        = zeros(nSess, 8, nSamples, 'single');
     nTrials    = zeros(nSess, 1);
     nRejected  = zeros(nSess, 1);
+    nFlat      = zeros(nSess, 1);                       % trials dropped as flat / non-finite (subset of nRejected)
     trialP2P   = cell(nSess, 1);                       % per-trial peak-to-peak (8 x trials), for QC figure
     compAmp    = nan(nSess, 8, nComp);                 % microvolt
     compLat    = nan(nSess, 8, nComp);                 % ms
@@ -115,16 +116,27 @@ for d = 1:size(datasets, 1)
         X = double(C{s});                              % 8 x trials x 8001
         nTr = size(X, 2);
 
+        % ---- 2a. trials with a non-finite value or a flat (constant) channel ----
+        % Every VEP session contains one all-zero trial (trial 1).  It passes
+        % the p2p screen below (p2p = 0) but carries no signal, so it is
+        % dropped on all channels with one common mask, checked on the raw trial.
+        nonFinite = squeeze(any(~isfinite(X), 3));                    % 8 x trials
+        flatChan  = squeeze(max(X, [], 3) - min(X, [], 3)) == 0;      % 8 x trials
+        badFlat   = any(nonFinite | flatChan, 1);
+
         % ---- 1. baseline correction (per trial, per channel) ----
         X = X - mean(X(:, :, tBase), 3);
 
         % ---- 2. trial screening ----
         p2p = squeeze(max(X(:, :, tScreen), [], 3) - min(X(:, :, tScreen), [], 3));   % 8 x trials
         thr = screenFactor * median(p2p, 2);           % 8 x 1
-        badTrial = any(p2p > thr, 1);
+        badTrial = any(p2p > thr, 1) | badFlat;     % p2p screen OR flat/non-finite (2a)
         X = X(:, ~badTrial, :);
+        assert(all(isfinite(X(:))) && ~any(squeeze(max(X, [], 3) - min(X, [], 3)) == 0, 'all'), ...
+            'flat or non-finite trial left after screening (%s %s session %d)', genotype, dataset, s);
         nTrials(s)   = nTr;
         nRejected(s) = sum(badTrial);
+        nFlat(s)     = sum(badFlat);
         trialP2P{s}  = single(p2p);
 
         % ---- 3. ERP average and components ----
@@ -195,7 +207,7 @@ for d = 1:size(datasets, 1)
     sessionInfo = Tsub;
     compNames   = {comp.name};
     compWindows = vertcat(comp.win);
-    save(outFile, 'sessionInfo', 'erp', 'tERP', 'nTrials', 'nRejected', 'trialP2P', ...
+    save(outFile, 'sessionInfo', 'erp', 'tERP', 'nTrials', 'nRejected', 'nFlat', 'trialP2P', ...
         'compNames', 'compWindows', 'compAmp', 'compLat', ...
         'ersp', 'itc', 'tfTimes', 'tfFreqs', 'tfBaseline', ...
         'conn', 'pairList', 'connMetrics', 'connWinPre', 'connWinPost', 'bandNames', 'bandEdges', ...
