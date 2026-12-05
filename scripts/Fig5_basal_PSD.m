@@ -21,6 +21,11 @@
 %   inside each panel family.  Effect size = Hedges g computed on animal means.
 %
 % Outputs: Figures/Fig5_basal_PSD.png/.svg, Results/Fig5_*.csv
+%          Figures/FigS1/FigS1a1-a4, b, c, d, e .svg/.png: every subplot on
+%          its own for layout in Inkscape.  After the 2026-11-22 revision
+%          this figure (all animals, post-stimulation block) is
+%          Supplementary Fig. S1; earlier files are first moved to
+%          Figures/FigS1/archive/<timestamp>/.
 % -------------------------------------------------------------------------
 clear; clc; close all;
 run(fullfile(fileparts(mfilename('fullpath')), 'config_project.m'));
@@ -255,6 +260,7 @@ for a = 1:4
     if mod(a, 2) == 1, ylabel(ax, 'log_{10} power (\muV^2/Hz)'); end
     if a == 4, legend(ax, hLine, {'WT', 'Het'}, 'Location', 'northeast', 'Box', 'off'); end
     if a == 1, panelLetter(fig, ax, 'a'); end
+    axA(a) = ax;                                        %#ok<SAGROW> % kept for the single-panel export
 end
 
 % (b) forest plot of the genotype effect on band power (all channels)
@@ -270,19 +276,25 @@ end
 set(ax, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'YLim', [0.5 nBands+0.5]);
 xlabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Band power, all channels');
 panelLetter(fig, ax, 'b');
+axB = ax;
 
 % (c) band x channel map of the t statistic
 ax = nexttile(tl, 6);                             % row 3, right
 imagesc(ax, tMapA); axis(ax, 'xy');          % delta at the bottom, as in Fig. 4
-colormap(ax, [linspace(0,1,64)' linspace(0,1,64)' ones(64,1); ones(64,1) linspace(1,0,64)' linspace(1,0,64)']);
+% Blue-to-yellow colormap (parula), as for the other heatmaps of the article
+% after the 2026-11-22 revision; symmetric limits keep t = 0 mid-scale.
+colormap(ax, parula(256));
 cl = max(abs(tMapA(:))); clim(ax, [-cl cl]); cb = colorbar(ax); cb.Label.String = 't (Het vs WT)';
 set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'TickLength', [0 0]);
 hold(ax, 'on');
 for b = 1:nBands, for a = 1:4
-    if qMapA(b, a) < 0.05, text(ax, a, b - 0.12, '*', 'HorizontalAlignment', 'center', 'FontSize', 10, 'FontWeight', 'bold'); end
+    % white star on the dark (blue) end of the colormap, black elsewhere
+    if (tMapA(b, a) + cl) / (2 * cl) < 0.35, stCol = 'w'; else, stCol = 'k'; end
+    if qMapA(b, a) < 0.05, text(ax, a, b - 0.12, '*', 'HorizontalAlignment', 'center', 'FontSize', 10, 'FontWeight', 'bold', 'Color', stCol); end
 end, end
 title(ax, 'Genotype effect per area (* q_{FDR} < 0.05)');
 panelLetter(fig, ax, 'c');
+axC = ax;
 
 % (d) aperiodic slope and offset per area: animal means as dots, session values faint
 for m = 1:2
@@ -304,15 +316,28 @@ for m = 1:2
             text(ax, a, max(vals(:, a)) * 1.02 + 0.02*range(vals(:)), qLabel(resD.q_FDR(rowD)), 'HorizontalAlignment', 'center', 'FontSize', 7);
         end
     end
+    yl = ylim(ax); ylim(ax, [yl(1), yl(2) + 0.12*diff(yl)]);      % room for the q labels under the title
     set(ax, 'XTick', 1:4, 'XTickLabel', areaNames); title(ax, ttl);
     if m == 1, ylabel(ax, 'slope (log-log)'); else, ylabel(ax, 'level (log_{10} \muV^2/Hz)'); end
     panelLetter(fig, ax, char('c' + m));
+    axDE(m) = ax;                                       %#ok<SAGROW>
 end
 
 % ---- 8. Export -----------------------------------------------------------
 % Match the paper to the figure, otherwise -dpdf falls back to A4 and the
 % artwork sits inside a wide band of white that \includegraphics then scales
 % along with it (see the same fix in Fig3_ERSP_ITC.m).
+% Never overwrite earlier figures: the whole-figure files and the single
+% panels are first moved to Figures/FigS1/archive/<timestamp>/.
+panelDir = fullfile(dirFigures, 'FigS1');
+if ~exist(panelDir, 'dir'), mkdir(panelDir); end
+oldFiles = [dir(fullfile(dirFigures, 'Fig5_basal_PSD.*')); dir(fullfile(panelDir, 'FigS1*.png')); dir(fullfile(panelDir, 'FigS1*.svg'))];
+if ~isempty(oldFiles)
+    archiveDir = fullfile(panelDir, 'archive', char(datetime('now', 'Format', 'yyyyMMdd_HHmmss')));
+    mkdir(archiveDir);
+    for k = 1:numel(oldFiles), movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir); end
+    fprintf('%d earlier files moved to %s\n', numel(oldFiles), archiveDir);
+end
 figPos = get(fig, 'Position');
 set(fig, 'PaperUnits', 'centimeters', 'PaperSize', figPos(3:4), ...
          'PaperPosition', [0 0 figPos(3:4)]);
@@ -320,6 +345,32 @@ print(fig, fullfile(dirFigures, 'Fig5_basal_PSD.png'), '-dpng', sprintf('-r%d', 
 print(fig, fullfile(dirFigures, 'Fig5_basal_PSD.svg'), '-dsvg');
 print(fig, fullfile(dirFigures, 'Fig5_basal_PSD.pdf'), '-dpdf');   % vector PDF for the LaTeX manuscript
 fprintf('Figure 5 saved to %s\n', dirFigures);
+
+% Every subplot on its own, as SVG and PNG, for layout in Inkscape.  Each axes
+% is copied with its legend and colorbar; panel letters are added in Inkscape.
+% {axes, file name, width x height in cm}
+panelList = {axA(1), 'FigS1a1', [5 4]; axA(2), 'FigS1a2', [5 4]; axA(3), 'FigS1a3', [5 4]; axA(4), 'FigS1a4', [5 4]; ...
+             axB, 'FigS1b', [6 5]; axC, 'FigS1c', [6 5]; axDE(1), 'FigS1d', [7 5]; axDE(2), 'FigS1e', [7 5]};
+for k = 1:size(panelList, 1)
+    ax = panelList{k, 1}; sizeCm = panelList{k, 3};
+    objs = ax;
+    if ~isempty(ax.Colorbar), objs = [objs ax.Colorbar]; end %#ok<AGROW>
+    if ~isempty(ax.Legend),   objs = [objs ax.Legend];   end %#ok<AGROW>
+    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+    if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
+    copyobj(objs, f2);
+    ax2 = findobj(f2, 'Type', 'axes');
+    set(ax2, 'FontSize', 7, 'TitleFontSizeMultiplier', 1.1);         % one font size for every panel
+    if startsWith(panelList{k, 2}, 'FigS1a')   % the composite labels only its outer spectra
+        xlabel(ax2, 'Frequency (Hz)'); ylabel(ax2, 'log_{10} power (\muV^2/Hz)');
+    end
+    set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
+    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
+    print(f2, fullfile(panelDir, [panelList{k, 2} '.png']), '-dpng', sprintf('-r%d', figDPI));
+    print(f2, fullfile(panelDir, [panelList{k, 2} '.svg']), '-dsvg');
+    close(f2);
+end
+fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDir);
 
 % ---- helper --------------------------------------------------------------
 function panelLetter(fig, ax, letter)
