@@ -40,6 +40,10 @@
 %         Results/Fig2_{AEP,VEP}_components_area_LMEM.csv
 % OUTPUT  Results/FigS4_peak_censoring.csv
 %         Figures/FigS4_peak_censoring.png / .svg / .pdf
+%         Figures/FigS2/FigS2a1-a4, b1-b4, c1, c2, d1-d4, e .svg/.png: every
+%         subplot on its own for layout in Inkscape.  After the 2026-11-22
+%         revision this figure is Supplementary Fig. S2; earlier files are
+%         first moved to Figures/FigS2/archive/<timestamp>/.
 % -------------------------------------------------------------------------
 
 clear; clc; close all;
@@ -116,6 +120,7 @@ for d = 1:2
     comps = compDefs{d};
     for iA = 1:4
         ax = nexttile(tl, (d - 1) * 4 + iA); hold(ax, 'on');
+        axWave(d, iA) = ax;                             %#ok<SAGROW> % kept for the single-panel export
         tSel = G(1).t >= xl{d}(1) & G(1).t <= xl{d}(2);
         if d == 2   % the P2 search window, analysed in d and e
             patch(ax, [searchWin(1) searchWin(2) searchWin(2) searchWin(1)], [-1000 -1000 1000 1000], ...
@@ -148,7 +153,7 @@ for d = 1:2
         title(ax, sprintf('%s %s', mods{d}, areaNames{iA}), 'FontWeight', 'normal', 'FontSize', 8.5);
         box(ax, 'off');
         if iA == 1
-            text(ax, -0.32, 1.14, char('a' + d - 1), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11);
+            text(ax, -0.32, 1.14, char('a' + d - 1), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
         end
         if iA == 4 && d == 2
             h1 = plot(ax, nan, nan, 'v', 'MarkerFaceColor', colWT, 'MarkerEdgeColor', 'w', 'Color', colWT);
@@ -164,6 +169,7 @@ for d = 1:2
     R = R(R.measure == "latency", :);
     compList = unique(R.component, 'stable');
     ax = nexttile(tl, 8 + (d - 1) * 2 + 1, [1 2]); hold(ax, 'on');
+    axLat(d) = ax;                                      %#ok<SAGROW>
     nR = height(R); yPos = nR:-1:1;
     for i = 1:nR
         a = find(strcmp(areaNames, R.area(i)));
@@ -186,13 +192,14 @@ for d = 1:2
     xlabel(ax, 'Het - WT peak latency (ms, 95% CI)', 'FontSize', 7);
     title(ax, sprintf('%s peak latency (descriptive only)', mods{d}), 'FontWeight', 'normal', 'FontSize', 8.5);
     if d == 1
-        text(ax, -0.16, 1.08, 'c', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11);
+        text(ax, -0.16, 1.08, 'c', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
     end
 end
 
 % (d) P2 latency distributions, one tile per area
 for iA = 1:4
     ax = nexttile(tl, 12 + iA); hold(ax, 'on');
+    axP2(iA) = ax;                                      %#ok<SAGROW>
     for iG = 1:2
         gName = {'WT','Het'}; gName = gName{iG};
         if iG == 1, c = colWT; else, c = colHet; end
@@ -212,12 +219,13 @@ for iA = 1:4
     title(ax, areaNames{iA}, 'FontWeight', 'normal', 'FontSize', 8.5);
     box(ax, 'off');
     if iA == 1
-        text(ax, -0.32, 1.14, 'd', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11);
+        text(ax, -0.32, 1.14, 'd', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
     end
 end
 
 % (e) percentage of sessions pinned to the lower edge
 ax = nexttile(tl, 17, [1 4]); hold(ax, 'on');
+axPct = ax;
 pct = nan(4, 2);
 for iA = 1:4
     for iG = 1:2
@@ -240,18 +248,59 @@ end
 set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'FontSize', 8, 'YLim', [0 70]);
 ylabel(ax, sprintf('%% sessions with P2 peak\nwithin %d ms of the 100 ms edge', edgeTol), 'FontSize', 8);
 legend(ax, {'WT','Het'}, 'Box', 'off', 'Location', 'northwest', 'FontSize', 7);
-text(ax, -0.075, 1.12, 'e', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11);
+text(ax, -0.075, 1.12, 'e', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
 title(ax, 'A peak at the window edge is censored, not advanced', 'FontWeight', 'normal', 'FontSize', 8.5);
 box(ax, 'off');
 
 title(tl, 'Conventional peak measures, and the censoring of the visual P2 latency', ...
     'FontWeight', 'bold', 'FontSize', 10);
 
+% Never overwrite earlier figures: the whole-figure files and the single
+% panels are first moved to Figures/FigS2/archive/<timestamp>/.
+panelDir = fullfile(dirFigures, 'FigS2');
+if ~exist(panelDir, 'dir'), mkdir(panelDir); end
+oldFiles = [dir(fullfile(dirFigures, 'FigS4_peak_censoring.*')); dir(fullfile(panelDir, 'FigS2*.png')); dir(fullfile(panelDir, 'FigS2*.svg'))];
+if ~isempty(oldFiles)
+    archiveDir = fullfile(panelDir, 'archive', char(datetime('now', 'Format', 'yyyyMMdd_HHmmss')));
+    mkdir(archiveDir);
+    for k = 1:numel(oldFiles), movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir); end
+    fprintf('%d earlier files moved to %s\n', numel(oldFiles), archiveDir);
+end
 figPos = get(fig, 'Position');
 set(fig, 'PaperUnits', 'centimeters', 'PaperSize', figPos(3:4), 'PaperPosition', [0 0 figPos(3:4)]);
 print(fig, fullfile(dirFigures, 'FigS4_peak_censoring.png'), '-dpng', sprintf('-r%d', figDPI));
 print(fig, fullfile(dirFigures, 'FigS4_peak_censoring.svg'), '-dsvg');
 print(fig, fullfile(dirFigures, 'FigS4_peak_censoring.pdf'), '-dpdf');
+
+% Every subplot on its own, as SVG and PNG, for layout in Inkscape.  Each axes
+% is copied with its legend; the panel letters are deleted from the copy
+% because they are added in Inkscape.
+% {axes, file name, width x height in cm}
+panelList = {axWave(1,1), 'FigS2a1', [4.5 4]; axWave(1,2), 'FigS2a2', [4.5 4]; ...
+             axWave(1,3), 'FigS2a3', [4.5 4]; axWave(1,4), 'FigS2a4', [4.5 4]; ...
+             axWave(2,1), 'FigS2b1', [4.5 4]; axWave(2,2), 'FigS2b2', [4.5 4]; ...
+             axWave(2,3), 'FigS2b3', [4.5 4]; axWave(2,4), 'FigS2b4', [4.5 4]; ...
+             axLat(1), 'FigS2c1', [8 7]; axLat(2), 'FigS2c2', [8 9]; ...
+             axP2(1), 'FigS2d1', [4 4.5]; axP2(2), 'FigS2d2', [4 4.5]; ...
+             axP2(3), 'FigS2d3', [4 4.5]; axP2(4), 'FigS2d4', [4 4.5]; ...
+             axPct, 'FigS2e', [12 5]};
+for k = 1:size(panelList, 1)
+    ax = panelList{k, 1}; sizeCm = panelList{k, 3};
+    objs = ax;
+    if ~isempty(ax.Legend), objs = [objs ax.Legend]; end %#ok<AGROW>
+    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+    if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
+    copyobj(objs, f2);
+    ax2 = findobj(f2, 'Type', 'axes');
+    delete(findobj(ax2, 'Tag', 'panelLetter'));
+    set(ax2, 'FontSize', 7, 'TitleFontSizeMultiplier', 1.1);         % one font size for every panel
+    set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
+    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
+    print(f2, fullfile(panelDir, [panelList{k, 2} '.png']), '-dpng', sprintf('-r%d', figDPI));
+    print(f2, fullfile(panelDir, [panelList{k, 2} '.svg']), '-dsvg');
+    close(f2);
+end
+fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDir);
 
 fprintf('\nWrote Results/FigS4_peak_censoring.csv and Figures/FigS4_peak_censoring.png/.svg/.pdf\n');
 fprintf('=== done ===\n');
