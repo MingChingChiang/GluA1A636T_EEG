@@ -292,6 +292,9 @@ end
 % 21 rows: block 1 = rows 1-7 (map 1-4, summary 5-7), spacer 8, block 2 =
 % rows 9-15, spacer 16, panel e = rows 17-21.
 fig = figure('Units', 'centimeters', 'Position', [2 2 17 22], 'Color', 'w');
+% MATLAB R2025a+ can draw figures in a dark theme (dark text, black axes);
+% force the light theme so the printed figure looks the same in every release.
+if ~isMATLABReleaseOlderThan('R2025a'), theme(fig, 'light'); end
 tl  = tiledlayout(fig, 21, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 blockRow  = [1 9];
 colTitle  = {'Auditory stimulation, auditory cortex', 'Visual stimulation, visual cortex'};
@@ -455,12 +458,16 @@ end
 function exportPanel(ax, outDir, name, cbLabel, sizeCm, yTickLab, yLab, dpi)
 % Copy one axes into its own figure and save it as .svg and .png.
 f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % see the main figure
 ax2 = copyobj(ax, f2);
 delete(findobj(ax2, 'Tag', 'panelLetter'));          % letters are added in Inkscape
 set(ax2, 'Units', 'normalized', 'Position', [0.17 0.22 0.60 0.66]);
 colormap(ax2, colormap(ax));
 % the right-hand column of the composite drops shared y labels; restore them
-if ~isempty(yTickLab), set(ax2, 'YTickLabel', yTickLab); end
+if ~isempty(yTickLab)
+    % band x area panels: the band names need a wider left margin
+    set(ax2, 'YTickLabel', yTickLab, 'Position', [0.30 0.22 0.55 0.66]);
+end
 if ~isempty(yLab), ylabel(ax2, yLab, 'FontSize', 7); end
 if ~isempty(cbLabel)
     cb = colorbar(ax2); cb.FontSize = 6; cb.Label.String = cbLabel;
