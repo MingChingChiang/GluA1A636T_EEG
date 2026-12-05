@@ -211,7 +211,8 @@ end
 
 % (b) Het - WT band power before and after stimulation
 ax = nexttile(tl, 5); hold(ax, 'on');
-yPos = nBands:-1:1; off = [0.15 -0.15]; mk = {'o', 's'}; cPrePost = [colHet; 0.45 0.45 0.45];
+% delta at the bottom, as in Fig. 2b, c (2026-11-22: these panels now sit in Fig. 2)
+yPos = 1:nBands; off = [0.15 -0.15]; mk = {'o', 's'}; cPrePost = [colHet; 0.45 0.45 0.45];
 hb = gobjects(1, 2);
 for c = 1:2
     S = resA(resA.contrast == showC{c} & resA.area == "all", :);
@@ -224,7 +225,7 @@ for b = 1:nBands
     text(ax, 0.03, yPos(b), sprintf('q_{GxB}=%.2f', SI.q_FDR(b)), 'FontSize', 6, 'VerticalAlignment', 'middle');
 end
 xline(ax, 0, 'k:');
-set(ax, 'YTick', 1:nBands, 'YTickLabel', fliplr(bandLabels), 'YLim', [0.5 nBands+0.5]);
+set(ax, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'YLim', [0.5 nBands+0.5]);
 xlabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Genotype effect, all channels');
 legend(ax, hb, {'pre', 'post'}, 'Location', 'southwest', 'Box', 'off');
 panelLetter(fig, ax, 'b');
@@ -239,7 +240,7 @@ for c = 1:2
         'Color', genoColors(c, :), 'MarkerFaceColor', genoColors(c, :), 'MarkerSize', 4, 'LineWidth', 1, 'CapSize', 2);
 end
 xline(ax, 0, 'k:');
-set(ax, 'YTick', 1:nBands, 'YTickLabel', fliplr(bandLabels), 'YLim', [0.5 nBands+0.5]);
+set(ax, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'YLim', [0.5 nBands+0.5]);
 xlabel(ax, 'post - pre, log_{10} power (95% CI)'); title(ax, 'Change after stimulation, all channels');
 legend(ax, hc, genoNames, 'Location', 'southeast', 'Box', 'off');
 panelLetter(fig, ax, 'c');
