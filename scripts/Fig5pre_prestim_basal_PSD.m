@@ -47,6 +47,11 @@
 %   to confirm that the channel order matches the one used in Fig. 5.
 %
 % Outputs: Figures/Fig2_prestim_basal_PSD.png/.svg/.pdf (manuscript v8 Fig. 2),
+%          Figures/Fig2/Fig2a1-a4, b, c, d, e .svg/.png: every subplot on its
+%          own for layout in Inkscape (2026-11-22 revision; the same-day
+%          pre vs post panels f-j come from Fig5prepost_paired_PSD.m).
+%          Earlier files of these panels are first moved to
+%          Figures/Fig2/archive/<timestamp>/.
 %          Results/Fig5pre_*.csv, Results/derived/prestim_PSD.mat
 % -------------------------------------------------------------------------
 clear; clc; close all;
@@ -378,6 +383,7 @@ for a = 1:4
             'Location', 'northeast', 'Box', 'off');
     end
     if a == 1, panelLetter(fig, ax, 'a'); end
+    axA(a) = ax;                                        %#ok<SAGROW> % kept for the single-panel export
 end
 
 ax = nexttile(tl, 5); hold(ax, 'on');
@@ -392,43 +398,83 @@ end
 set(ax, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'YLim', [0.5 nBands+0.5]);
 xlabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Band power, all channels');
 panelLetter(fig, ax, 'b');
+axB = ax;
 
 ax = nexttile(tl, 6);
 imagesc(ax, tMapA); axis(ax, 'xy');          % delta at the bottom, as in Fig. 4
-colormap(ax, [linspace(0,1,64)' linspace(0,1,64)' ones(64,1); ones(64,1) linspace(1,0,64)' linspace(1,0,64)']);
+% Blue-to-yellow colormap (parula), as for the other heatmaps of the article
+% after the 2026-11-22 revision; symmetric limits keep t = 0 mid-scale.
+colormap(ax, parula(256));
 cl = max(abs(tMapA(:))); clim(ax, [-cl cl]); cb = colorbar(ax); cb.Label.String = 't (Het vs WT)';
 set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'TickLength', [0 0]);
 hold(ax, 'on');
 for b = 1:nBands, for a = 1:4
-    if qMapA(b, a) < 0.05, text(ax, a, b - 0.12, '*', 'HorizontalAlignment', 'center', 'FontSize', 10, 'FontWeight', 'bold'); end
+    % white star on the dark (blue) end of the colormap, black elsewhere
+    if (tMapA(b, a) + cl) / (2 * cl) < 0.35, stCol = 'w'; else, stCol = 'k'; end
+    if qMapA(b, a) < 0.05, text(ax, a, b - 0.12, '*', 'HorizontalAlignment', 'center', 'FontSize', 10, 'FontWeight', 'bold', 'Color', stCol); end
 end, end
 title(ax, 'Genotype effect per area (* q_{FDR} < 0.05)');
 panelLetter(fig, ax, 'c');
+axC = ax;
 
+% (d, e) slope and 55 Hz level per area as bar graphs (2026-11-22 revision:
+% bar graph style of the preceding paper from the same laboratory, Chen et al.
+% 2026 Neuron).  Bar = mean of the animal means, error bar = SEM across
+% animals, dots = animal means.  The statistics are unchanged: the LMEM on
+% sessions above.
+rng(1);                                         % reproducible horizontal jitter
 measureNames = {'slope', 'level55'};
+axDE = gobjects(1, 2);
 for m = 1:2
     ax = nexttile(tl, 6 + m); hold(ax, 'on');
     if m == 1, vals = apSlopeArea; ttl = '1/f slope (30-100 Hz)'; else, vals = apLevel55Area; ttl = '1/f level at 55 Hz'; end
+    % animal means of every area, used for the dots and for the axis range
+    amAll = nan(nAnimals, 4);
+    for a = 1:4, amAll(:, a) = accumarray(animalIdx, vals(:, a), [nAnimals 1], @mean); end
+    yLo = min([amAll(:); 0]); yHi = max([amAll(:); 0]); yR = yHi - yLo;
     for a = 1:4
         for g = 1:2
-            xc = a + (g - 1.5) * 0.35;
-            selS = genotype == genoNames{g};
-            scatter(ax, xc + (rand(sum(selS),1)-0.5)*0.15, vals(selS, a), 8, genoColors(g,:), 'filled', 'MarkerFaceAlpha', 0.25);
+            xc = a + (g - 1.5) * 0.36;
             am = accumarray(animalIdx, vals(:, a), [nAnimals 1], @mean);
             am = am(animalGeno == genoNames{g});
-            scatter(ax, xc + (rand(numel(am),1)-0.5)*0.15, am, 18, genoColors(g,:), 'filled', 'MarkerEdgeColor', 'k', 'LineWidth', 0.3);
-            errorbar(ax, xc + 0.15, mean(am), std(am)/sqrt(numel(am)), 'Color', 'k', 'LineWidth', 1, 'CapSize', 3);
+            bar(ax, xc, mean(am), 0.32, 'FaceColor', genoColors(g,:), 'FaceAlpha', 0.35, ...
+                'EdgeColor', genoColors(g,:), 'LineWidth', 1);
+            errorbar(ax, xc, mean(am), std(am)/sqrt(numel(am)), 'Color', 'k', 'LineWidth', 1, 'CapSize', 4);
+            scatter(ax, xc + (rand(numel(am),1)-0.5)*0.16, am, 12, genoColors(g,:), 'filled', ...
+                'MarkerEdgeColor', 'w', 'LineWidth', 0.3);
         end
         rowD = strcmp(resD.area, areaNames{a}) & strcmp(resD.measure, measureNames{m});
         if resD.q_FDR(rowD) < 0.05
-            text(ax, a, max(vals(:, a)) * 1.02 + 0.02*range(vals(:)), qLabel(resD.q_FDR(rowD)), 'HorizontalAlignment', 'center', 'FontSize', 7);
+            text(ax, a, max([amAll(:, a); 0]) + 0.08*yR, qLabel(resD.q_FDR(rowD)), 'HorizontalAlignment', 'center', 'FontSize', 7);
         end
     end
-    set(ax, 'XTick', 1:4, 'XTickLabel', areaNames); title(ax, ttl);
+    ylim(ax, [yLo - 0.06*yR, yHi + 0.18*yR]);                     % room for the q labels under the title
+    set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'XLim', [0.4 4.6]); title(ax, ttl);
     if m == 1, ylabel(ax, 'slope (log-log)'); else, ylabel(ax, 'level (log_{10} \muV^2/Hz)'); end
     panelLetter(fig, ax, char('c' + m));
+    axDE(m) = ax;
 end
 title(tl, 'Pre-stimulus resting state', 'FontWeight', 'bold', 'FontSize', 10);
+
+% ---- 9. Export ------------------------------------------------------------
+% Never overwrite earlier figures.  Figures/Fig2 is shared with
+% Fig5prepost_paired_PSD.m (panels f-j), so only the files of THIS script's
+% panels (a1-a4, b, c, d, e) and its whole-figure files are archived.
+panelDir = fullfile(dirFigures, 'Fig2');
+if ~exist(panelDir, 'dir'), mkdir(panelDir); end
+% {axes, file name, width x height in cm}
+panelList = {axA(1), 'Fig2a1', [5 4]; axA(2), 'Fig2a2', [5 4]; axA(3), 'Fig2a3', [5 4]; axA(4), 'Fig2a4', [5 4]; ...
+             axB, 'Fig2b', [6 5]; axC, 'Fig2c', [6 5]; axDE(1), 'Fig2d', [7 5]; axDE(2), 'Fig2e', [7 5]};
+oldFiles = dir(fullfile(dirFigures, 'Fig2_prestim_basal_PSD.*'));
+for k = 1:size(panelList, 1)
+    oldFiles = [oldFiles; dir(fullfile(panelDir, [panelList{k, 2} '.png'])); dir(fullfile(panelDir, [panelList{k, 2} '.svg']))]; %#ok<AGROW>
+end
+if ~isempty(oldFiles)
+    archiveDir = fullfile(panelDir, 'archive', char(datetime('now', 'Format', 'yyyyMMdd_HHmmss')));
+    if ~exist(archiveDir, 'dir'), mkdir(archiveDir); end
+    for k = 1:numel(oldFiles), movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir); end
+    fprintf('%d earlier files moved to %s\n', numel(oldFiles), archiveDir);
+end
 
 figPos = get(fig, 'Position');
 set(fig, 'PaperUnits', 'centimeters', 'PaperSize', figPos(3:4), 'PaperPosition', [0 0 figPos(3:4)]);
@@ -436,6 +482,29 @@ print(fig, fullfile(dirFigures, 'Fig2_prestim_basal_PSD.png'), '-dpng', sprintf(
 print(fig, fullfile(dirFigures, 'Fig2_prestim_basal_PSD.svg'), '-dsvg');
 print(fig, fullfile(dirFigures, 'Fig2_prestim_basal_PSD.pdf'), '-dpdf');
 fprintf('Figure saved to %s\n', dirFigures);
+
+% Every subplot on its own, as SVG and PNG, for layout in Inkscape.  Each axes
+% is copied with its legend and colorbar; panel letters are added in Inkscape.
+for k = 1:size(panelList, 1)
+    ax = panelList{k, 1}; sizeCm = panelList{k, 3};
+    objs = ax;
+    if ~isempty(ax.Colorbar), objs = [objs ax.Colorbar]; end %#ok<AGROW>
+    if ~isempty(ax.Legend),   objs = [objs ax.Legend];   end %#ok<AGROW>
+    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+    if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
+    copyobj(objs, f2);
+    ax2 = findobj(f2, 'Type', 'axes');
+    set(ax2, 'FontSize', 7, 'TitleFontSizeMultiplier', 1.1);         % one font size for every panel
+    if startsWith(panelList{k, 2}, 'Fig2a')    % the composite labels only its outer spectra
+        xlabel(ax2, 'Frequency (Hz)'); ylabel(ax2, 'log_{10} power (\muV^2/Hz)');
+    end
+    set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
+    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
+    print(f2, fullfile(panelDir, [panelList{k, 2} '.png']), '-dpng', sprintf('-r%d', figDPI));
+    print(f2, fullfile(panelDir, [panelList{k, 2} '.svg']), '-dsvg');
+    close(f2);
+end
+fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDir);
 
 % ---- helpers -------------------------------------------------------------
 function Y = sosfilt_zero(sos, X)
