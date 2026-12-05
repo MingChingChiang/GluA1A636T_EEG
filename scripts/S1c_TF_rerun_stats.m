@@ -41,6 +41,10 @@ for m = 1:2
                         else,                A = S{g}.ersp(:, ch, fb, tw, v, 1); end
                         val = [val; double(squeeze(mean(A, [2 3 4])))]; %#ok<AGROW>
                     end
+                    if any(isnan(val))   % check BEFORE the clamp: min(NaN,0.999) returns 0.999
+                        error('NaN %s value: dataset %s, variant %s, window %s, area %s, band %s', ...
+                            mn, ds, S{1}.vNames{v}, winNm{w}, areaNames{a}, bandNames{b});
+                    end
                     y = val; if strcmp(mn,'ITC'), y = atanh(min(val, 0.999)); end
                     tb = table(categorical(info.genotype, {'WT','Het'}), categorical(string(info.cohort)), ...
                                categorical(string(info.animal)), y, 'VariableNames', {'genotype','cohort','animal','y'});

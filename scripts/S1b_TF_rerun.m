@@ -15,7 +15,14 @@
 % Morlet convention as EEGLAB dftfilt3: sigma_f = f/n, sigma_t = n/(2*pi*f),
 % temporal FWHM = 2*sqrt(2*log(2))*sigma_t.  Cycles rise linearly with f.
 %
-% Variants (all computed from the same screened trials as S1):
+% Trial screening: the p2p criterion of S1 (5 x session median per channel)
+% PLUS rejection of any trial that contains a non-finite value or a flat
+% channel (max == min), one common mask over all 8 channels.  Every VEP
+% session contains one all-zero trial (trial 1); S1 does not remove it, so
+% for VEP nKept here = S1 (nTrials - nRejected) - 1.  A zero trial makes the
+% phase z./abs(z) = 0/0, i.e. NaN ITC everywhere (bug in the first v2 run).
+%
+% Variants (all computed from the same screened trials):
 %   C15 (primary)     cycles 3 (2 Hz) -> 15 (100 Hz); temporal FWHM 79 ms at
 %                     31 Hz, 56 ms at 100 Hz; spectral FWHM 11-16 Hz in gamma
 %   C30 (sensitivity) cycles 3 -> 30, equivalent to EEGLAB [3 0.8];
@@ -93,16 +100,26 @@ for d = 1:size(tfDatasets, 1)
     nOut = numel(outIdx); nF = numel(freqs);
     itc  = zeros(nRun, 8, nF, nOut, numel(variants), 'single');
     ersp = zeros(nRun, 8, nF, nOut, numel(variants), numel(baselines), 'single');
-    nKept = zeros(nRun, 1);
+    nKept = zeros(nRun, 1); nFlat = zeros(nRun, 1);
 
     for s = 1:nRun
         tic
         X = double(C{s});
+        % non-finite values or a flat (constant) channel -> drop the trial
+        % on all channels (common mask), checked on the raw trial
+        nonFinite = squeeze(any(~isfinite(X), 3));                    % 8 x trials
+        flatChan  = squeeze(max(X, [], 3) - min(X, [], 3)) == 0;      % 8 x trials
+        badFlat   = any(nonFinite | flatChan, 1);
         X = X - mean(X(:, :, tBase), 3);
+        % p2p screen exactly as S1 (median over all trials of the session)
         p2p = squeeze(max(X(:, :, tScreen), [], 3) - min(X(:, :, tScreen), [], 3));
-        bad = any(p2p > screenFactor * median(p2p, 2), 1);
+        badP2P = any(p2p > screenFactor * median(p2p, 2), 1);
+        bad = badFlat | badP2P;
         X = X(:, ~bad, tDown);                     % 8 x trials x 2001
-        nTr = size(X, 2); nKept(s) = nTr;
+        nTr = size(X, 2); nKept(s) = nTr; nFlat(s) = sum(badFlat);
+        assert(all(isfinite(X(:))), 'non-finite sample left after screening (session %d)', s);
+        assert(~any(squeeze(max(X, [], 3) - min(X, [], 3)) == 0, 'all'), ...
+            'flat channel left after screening (session %d)', s);
         for ch = 1:8
             dat = squeeze(X(ch, :, :));            % trials x 2001
             Fx = fft(dat, nfft, 2);
@@ -120,11 +137,12 @@ for d = 1:size(tfDatasets, 1)
                 end
             end
         end
-        fprintf('  %s %s %2d/%d  trials %d  %.0f s\n', genotype, dataset, s, nRun, nTr, toc);
+        fprintf('  %s %s %2d/%d  trials %d (flat/non-finite removed %d)  %.0f s\n', genotype, dataset, s, nRun, nTr, nFlat(s), toc);
     end
+    assert(~any(isnan(itc(:))) && ~any(isnan(ersp(:))), 'NaN in ITC or ERSP (%s %s)', genotype, dataset);
     sessionInfo = Tsub(1:nRun, :);
     vNames = {variants.name};
-    save(outFile, 'sessionInfo', 'itc', 'ersp', 'freqs', 'tOut', 'nKept', 'vNames', 'baselines', '-v7.3');
+    save(outFile, 'sessionInfo', 'itc', 'ersp', 'freqs', 'tOut', 'nKept', 'nFlat', 'vNames', 'baselines', '-v7.3');
     fprintf('saved %s\n', outFile);
     clear C X
 end
