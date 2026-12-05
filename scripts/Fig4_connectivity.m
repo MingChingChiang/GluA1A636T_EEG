@@ -51,6 +51,15 @@
 %
 % Outputs: Figures/Fig4_network_<Between|AEP|VEP>.png/.svg/.pdf
 %          Figures/Fig4_areamatrix_<Between|AEP|VEP>.png/.svg/.pdf
+%          Every subplot on its own as .svg + .png, for layout in Inkscape
+%          (revision of 2026-11-22; manuscript numbering after the revision):
+%            Figures/Fig5/Fig5a1-a6   AEP area matrices, one per band
+%            Figures/Fig5/Fig5b1-b6   VEP area matrices
+%            Figures/Fig5/Fig5c1-c6   AEP network views
+%            Figures/Fig5/Fig5d1-d6   VEP network views
+%            Figures/FigS3/FigS3a1-a6 between-stimuli area matrices
+%            Figures/FigS3/FigS3b1-b6 between-stimuli network views
+%          Earlier files are first moved to <folder>/archive/<timestamp>/.
 %          Results/Fig4_wPLI_cluster_<area|electrode>.csv
 %          Results/derived/connectivity_features.mat
 %
@@ -317,12 +326,53 @@ for c = 1:nCond
 end
 
 % =========================================================================
+% Output folders, and the archive of earlier outputs
+% =========================================================================
+% After the 2026-11-22 revision the AEP and VEP panels form manuscript Fig. 5
+% and the between-stimuli panels Supplementary Fig. S3.  Old figures are never
+% overwritten: every earlier output of this script (the whole-figure files in
+% Figures/ and the single panels) is moved to <folder>/archive/<timestamp>/
+% before anything new is written.
+panelDirMain = fullfile(dirFigures, 'Fig5');
+panelDirSupp = fullfile(dirFigures, 'FigS3');
+if ~exist(panelDirMain, 'dir'), mkdir(panelDirMain); end
+if ~exist(panelDirSupp, 'dir'), mkdir(panelDirSupp); end
+stamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+oldMain = [dir(fullfile(dirFigures, 'Fig4_network_*.*')); dir(fullfile(dirFigures, 'Fig4_areamatrix_*.*')); ...
+           dir(fullfile(panelDirMain, 'Fig5*.*'))];
+oldSupp = dir(fullfile(panelDirSupp, 'FigS3*.*'));
+if ~isempty(oldMain)
+    mkdir(fullfile(panelDirMain, 'archive', stamp));
+    for k = 1:numel(oldMain)
+        movefile(fullfile(oldMain(k).folder, oldMain(k).name), fullfile(panelDirMain, 'archive', stamp));
+    end
+    fprintf('%d earlier files moved to %s\n', numel(oldMain), fullfile(panelDirMain, 'archive', stamp));
+end
+if ~isempty(oldSupp)
+    mkdir(fullfile(panelDirSupp, 'archive', stamp));
+    for k = 1:numel(oldSupp)
+        movefile(fullfile(oldSupp(k).folder, oldSupp(k).name), fullfile(panelDirSupp, 'archive', stamp));
+    end
+    fprintf('%d earlier files moved to %s\n', numel(oldSupp), fullfile(panelDirSupp, 'archive', stamp));
+end
+% Every axes that becomes a stand-alone panel is collected here:
+% {axes handle, output folder, file name}.
+panelList = cell(0, 3);
+% Panel letters of each condition: {matrix letter, network letter, folder, prefix}
+condPanel = struct('Between', {{'a', 'b', panelDirSupp, 'FigS3'}}, ...
+                   'AEP',     {{'a', 'c', panelDirMain, 'Fig5'}}, ...
+                   'VEP',     {{'b', 'd', panelDirMain, 'Fig5'}});
+
+% =========================================================================
 % FIGURE SET 1: the network diagrams, one figure per stimulus condition
 % =========================================================================
 % Node positions of the diamond layout: PFC top, SSC left, VC right, AC bottom.
 nodePos = struct('PFC', [0 1], 'SSC', [-1 0], 'AC', [0 -1], 'VC', [1 0]);
-colPos = [0.84 0.19 0.19];                % red  : Het > WT
-colNeg = [0.13 0.36 0.73];                % blue : Het < WT
+% Edge colour = the genotype with the stronger coupling, in the colours used
+% for the genotypes throughout the article (2026-11-22 revision; the earlier
+% red/blue diverging pair is gone).
+colPos = colHet;                          % magenta: Het > WT
+colNeg = colWT;                           % blue   : Het < WT
 
 for c = 1:nCond
     cond = conditions{c};
@@ -355,12 +405,14 @@ for c = 1:nCond
         end
         set(ax, 'XLim', [-1.45 1.45], 'YLim', [-1.45 1.45], 'XColor', 'none', 'YColor', 'none');
         title(ax, bandLabels{b}, 'FontSize', 8);
+        cp = condPanel.(cond);
+        panelList(end+1, :) = {ax, cp{3}, sprintf('%s%s%d', cp{4}, cp{2}, b)}; %#ok<SAGROW>
     end
 
     title(tl, sprintf('wPLI connectivity network, Het vs WT %s %s', condLeadIn{c}, condLabels{c}), ...
         'FontWeight', 'bold', 'FontSize', 9);
     subtitle(tl, {['One undirected edge per area pair (both hemispheres averaged).'], ...
-        ['Colour = direction of the genotype difference: red Het > WT, blue Het < WT.'], ...
+        ['Colour = the genotype with the stronger coupling: magenta Het > WT, blue Het < WT.'], ...
         ['Solid = survives BH-FDR q < 0.05 in the cluster-mass permutation test; faint dashed = tested, not significant.'], ...
         ['wPLI is undirected: it carries no lead/lag information, so no edge implies that one area leads the other.']}, ...
         'FontSize', 6);
@@ -378,7 +430,9 @@ end
 % are the six inter-area pairs of the network, diagonal cells the homotopic
 % left-right pairs.  Values are the Het - WT band-average wPLI of the area
 % spectra; stars give the cluster-test q of the same cell.
-cmDiff = [linspace(0,1,64)' linspace(0,1,64)' ones(64,1); ones(64,1) linspace(1,0,64)' linspace(1,0,64)'];
+% Blue-to-yellow colormap (parula), as for every heatmap of the article after
+% the 2026-11-22 revision; the colour limits stay symmetric so 0 is mid-scale.
+cmDiff = parula(256);
 for c = 1:nCond
     cond = conditions{c};
     R = resArea(resArea.condition == cond, :);
@@ -402,8 +456,10 @@ for c = 1:nCond
             for j = 1:i
                 if Q(i, j) < 0.05
                     if Q(i, j) < 0.001, st = '***'; elseif Q(i, j) < 0.01, st = '**'; else, st = '*'; end
+                    % white stars on the dark (blue) end of parula, black elsewhere
+                    if (M(i, j) + cl) / (2 * cl) < 0.35, stCol = 'w'; else, stCol = 'k'; end
                     text(ax, j, i, st, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
-                        'FontSize', 9, 'FontWeight', 'bold');
+                        'FontSize', 9, 'FontWeight', 'bold', 'Color', stCol);
                 end
             end
         end
@@ -414,6 +470,8 @@ for c = 1:nCond
         cb = colorbar(ax); cb.FontSize = 5.5;
         cb.Ticks = [-cl 0 cl]; cb.TickLabels = {sprintf('%+.3f', -cl), '0', sprintf('%+.3f', cl)};
         if b == 3 || b == nBands, cb.Label.String = '\Delta wPLI'; cb.Label.FontSize = 6; end
+        cp = condPanel.(cond);
+        panelList(end+1, :) = {ax, cp{3}, sprintf('%s%s%d', cp{4}, cp{1}, b)}; %#ok<SAGROW>
     end
     title(tl, sprintf('Area-level wPLI, Het - WT %s %s', condLeadIn{c}, condLabels{c}), ...
         'FontWeight', 'bold', 'FontSize', 9);
@@ -428,3 +486,36 @@ end
 
 fprintf('\nFigure 5 (%d panels: area matrix and network view for each of %s) saved to %s\n', ...
     2*nCond, strjoin(conditions, ', '), dirFigures);
+
+% =========================================================================
+% Every subplot on its own, as SVG and PNG, for layout in Inkscape
+% =========================================================================
+% Each axes is copied, together with its colorbar, into a new figure of its
+% own.  'OuterPosition' = the whole figure lets MATLAB fit the tick labels,
+% title and colorbar inside it.  No panel letters are drawn: they are added
+% in Inkscape.  Every matrix panel keeps the colorbar of its own band.
+for k = 1:size(panelList, 1)
+    ax = panelList{k, 1};
+    objs = ax;
+    if ~isempty(ax.Colorbar), objs = [objs ax.Colorbar]; end %#ok<AGROW>
+    if ~isempty(ax.Legend),   objs = [objs ax.Legend];   end %#ok<AGROW>
+    sizeCm = [5 4.5];
+    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+    if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
+    copyobj(objs, f2);
+    ax2 = findobj(f2, 'Type', 'axes');
+    if isempty(ax.Colorbar)
+        set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
+    else
+        % leave room on the right for the colorbar and its label, which a
+        % stand-alone panel always carries
+        set(ax2, 'Units', 'normalized', 'Position', [0.15 0.12 0.58 0.76]);
+        cb2 = findobj(f2, 'Type', 'colorbar');
+        cb2.Label.String = '\Delta wPLI (Het - WT)'; cb2.Label.FontSize = 6;
+    end
+    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
+    print(f2, fullfile(panelList{k, 2}, [panelList{k, 3} '.png']), '-dpng', sprintf('-r%d', figDPI));
+    print(f2, fullfile(panelList{k, 2}, [panelList{k, 3} '.svg']), '-dsvg');
+    close(f2);
+end
+fprintf('%d single panels saved to %s and %s\n', size(panelList, 1), panelDirMain, panelDirSupp);
