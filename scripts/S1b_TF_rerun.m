@@ -1,23 +1,32 @@
 % S1b_TF_rerun.m
 % -------------------------------------------------------------------------
-% Time-frequency re-analysis with temporal resolution suited to gamma.
+% Time-frequency re-analysis with temporal resolution suited to the early
+% analysis windows (auditory 0-80 ms, visual 0-140 ms).
 %
 % WHY: S1 used EEGLAB newtimef with cycles=[3 0.5], i.e. 3 cycles at 2 Hz
-% rising to 75 cycles at 100 Hz (~0.75 s window at gamma), longer than the
-% whole 0-300 ms auditory response.  Here we use our own Morlet convolution
-% with a modest cycle progression.
+% rising to 75 cycles at 100 Hz.  In the gamma range that gives a temporal
+% FWHM of ~0.28 s, so only ~25 % of the weight of a 0-80 ms window value
+% comes from inside 0-80 ms (~37 % from before stimulus onset).
+%
+% RULE (fixed 2026-12-05, before any genotype contrast was computed with it):
+% the temporal FWHM of every wavelet in the gamma range (31-100 Hz) must not
+% exceed the shortest analysis window (80 ms).
+%
+% Morlet convention as EEGLAB dftfilt3: sigma_f = f/n, sigma_t = n/(2*pi*f),
+% temporal FWHM = 2*sqrt(2*log(2))*sigma_t.  Cycles rise linearly with f.
 %
 % Variants (all computed from the same screened trials as S1):
-%   C10 (primary)     cycles 3 (2 Hz) -> 10 (100 Hz); sigma_t ~16 ms at 100 Hz,
-%                     ~29 ms at 40 Hz
-%   C5  (sensitivity) cycles 3 -> 5; even sharper in time, broader in frequency
-% ERSP (dB) with two baselines:
-%   bA = [-1000 -200] ms (as in v9)    bB = [-300 -50] ms
-% ITC does not depend on the baseline.
+%   C15 (primary)     cycles 3 (2 Hz) -> 15 (100 Hz); temporal FWHM 79 ms at
+%                     31 Hz, 56 ms at 100 Hz; spectral FWHM 11-16 Hz in gamma
+%   C30 (sensitivity) cycles 3 -> 30, equivalent to EEGLAB [3 0.8];
+%                     temporal FWHM 112-133 ms in gamma
+%   The original [3 0.5] setting (3 -> 75) is kept in S1 output as the
+%   second sensitivity setting.
+% ERSP (dB) baseline: [-1000 -200] ms, as in S1.  ITC does not depend on it.
 %
 % Usage:  pilotN = 0 (all sessions) or e.g. 3 (first 3 sessions per dataset);
 %         set  tfDatasets = {'WT','AEP'; ...}  before running to restrict.
-% Output: Results/derived/TF_rerun[_pilot]_<geno>_<AEP|VEP>.mat
+% Output: Results/derived/TF_rerun_v2[_pilot]_<geno>_<AEP|VEP>.mat
 % -------------------------------------------------------------------------
 if ~exist('pilotN', 'var'), pilotN = 0; end
 run(fullfile(fileparts(mfilename('fullpath')), 'config_project.m'));
@@ -34,8 +43,8 @@ fsD          = fs / downFactor;                  % 500 Hz
 tD           = tERP(1:downFactor:nSamples);      % -2..2 s, 2001 pts
 nT           = numel(tD);
 freqs        = linspace(2, 100, 50);
-variants     = struct('name', {'C10','C5'}, 'cycHi', {10, 5});
-baselines    = {[-1.0 -0.2], [-0.3 -0.05]};      % s
+variants     = struct('name', {'C15','C30'}, 'cycHi', {15, 30});   % C15 = primary
+baselines    = {[-1.0 -0.2]};                    % s, same as S1
 outKeep      = tD >= -0.5 & tD <= 0.8;           % saved window
 outIdx       = find(outKeep); outIdx = outIdx(1:2:end);   % 250 Hz output
 tOut         = tD(outIdx);
@@ -64,7 +73,7 @@ tDown   = 1:downFactor:nSamples;
 for d = 1:size(tfDatasets, 1)
     genotype = tfDatasets{d, 1};  dataset = tfDatasets{d, 2};
     tag = ''; if pilotN > 0, tag = '_pilot'; end
-    outFile = fullfile(dirDerived, sprintf('TF_rerun%s_%s_%s.mat', tag, genotype, dataset));
+    outFile = fullfile(dirDerived, sprintf('TF_rerun_v2%s_%s_%s.mat', tag, genotype, dataset));
     if exist(outFile, 'file'), fprintf('%s exists, skipping\n', outFile); continue; end
     Tsub = sortrows(T(strcmp(T.dataset, dataset) & strcmp(T.genotype, genotype), :), 'cellIndex');
     nSess = height(Tsub);
