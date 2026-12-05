@@ -296,14 +296,13 @@ title(ax, 'Genotype effect per area (* q_{FDR} < 0.05)');
 panelLetter(fig, ax, 'c');
 axC = ax;
 
-% (d, e) slope and 55 Hz level per area as bar graphs in the style of the
-% preceding paper from the same laboratory (Chen et al. 2026 Neuron, its
-% Fig. 1): WT grey bar with filled dots, Het white bar with open dots, black
-% outlines, mean +/- SEM of the animal means, one dot per animal, and a
-% bracket with the FDR-corrected LMEM result ("ns" when q >= 0.05).  This
-% panel style is the one place where the genotypes are not drawn in blue and
-% magenta (user's choice, 2026-12-05).  The statistics are unchanged: the
-% LMEM on sessions above.
+% (d, e) slope and 55 Hz level per area as scatter + box plots, the same style
+% as Fig. 3e, f (user's choice, 2026-12-05, replacing the Neuron-style bars):
+% for each genotype the box spans the 25th-75th percentile of the animal
+% means, the line inside it is the median, the whiskers reach the 5th and
+% 95th percentiles, and every animal is a dot; WT blue, Het magenta.  Stars
+% give the FDR-corrected LMEM result (* < 0.05, ** < 0.01, *** < 0.001).
+% The statistics are unchanged: the LMEM on sessions above.
 rng(1);                                         % reproducible horizontal jitter
 measureNames = {'slope', 'level55'};
 for m = 1:2
@@ -312,32 +311,36 @@ for m = 1:2
     % animal means of every area, used for the dots and for the axis range
     amAll = nan(nAnimals, 4);
     for a = 1:4, amAll(:, a) = accumarray(animalIdx, vals(:, a), [nAnimals 1], @mean); end
-    yLo = min([amAll(:); 0]); yHi = max([amAll(:); 0]); yR = yHi - yLo;
+    yR = max(amAll(:)) - min(amAll(:));
     for a = 1:4
         for g = 1:2
-            xc = a + (g - 1.5) * 0.38;
-            am = amAll(animalGeno == genoNames{g}, a);
-            % WT: grey bar, filled black dots; Het: white bar, open dots
-            if g == 1, barFace = [0.62 0.62 0.62]; dotFace = 'k'; else, barFace = 'w'; dotFace = 'w'; end
-            bar(ax, xc, mean(am), 0.34, 'FaceColor', barFace, 'EdgeColor', 'k', 'LineWidth', 0.8);
-            scatter(ax, xc + (rand(numel(am),1)-0.5)*0.18, am, 14, 'k', 'filled', ...
-                'MarkerFaceColor', dotFace, 'MarkerEdgeColor', 'k', 'LineWidth', 0.6);
-            errorbar(ax, xc, mean(am), std(am)/sqrt(numel(am)), 'Color', 'k', 'LineWidth', 0.8, 'CapSize', 4);
+            xc = a + (g - 1.5) * 0.36;
+            v = amAll(animalGeno == genoNames{g}, a);
+            pc = prctile(v, [5 25 50 75 95]);
+            col = genoColors(g, :); boxW = 0.26;
+            % whiskers (5th-95th percentile) with short caps
+            plot(ax, [xc xc], [pc(1) pc(2)], '-', 'Color', col, 'LineWidth', 0.8);
+            plot(ax, [xc xc], [pc(4) pc(5)], '-', 'Color', col, 'LineWidth', 0.8);
+            plot(ax, xc + boxW/4*[-1 1], [pc(1) pc(1)], '-', 'Color', col, 'LineWidth', 0.8);
+            plot(ax, xc + boxW/4*[-1 1], [pc(5) pc(5)], '-', 'Color', col, 'LineWidth', 0.8);
+            % box (25th-75th percentile) and median
+            patch(ax, xc + boxW/2*[-1 1 1 -1], [pc(2) pc(2) pc(4) pc(4)], col, ...
+                'FaceAlpha', 0.15, 'EdgeColor', col, 'LineWidth', 0.8);
+            plot(ax, xc + boxW/2*[-1 1], [pc(3) pc(3)], '-', 'Color', col, 'LineWidth', 1.6);
+            % one dot per animal, same opacity for every dot
+            scatter(ax, xc + (rand(numel(v),1)-0.5)*boxW*0.8, v, 10, col, 'filled', 'MarkerFaceAlpha', 0.6);
         end
-        % significance bracket over the two bars: stars from the FDR q of the
-        % LMEM (* < 0.05, ** < 0.01, *** < 0.001), "ns" otherwise
         rowD = strcmp(resD.area, areaNames{a}) & strcmp(resD.measure, measureNames{m});
         q = resD.q_FDR(rowD);
-        if q < 0.001, st = '***'; elseif q < 0.01, st = '**'; elseif q < 0.05, st = '*'; else, st = 'ns'; end
-        yB = max([amAll(:, a); 0]) + 0.07*yR;
-        plot(ax, a + 0.19*[-1 -1 1 1], yB + 0.025*yR*[-1 0 0 -1], 'k-', 'LineWidth', 0.8);
-        if strcmp(st, 'ns'), fsz = 7; dy = 0.05; else, fsz = 10; dy = 0.02; end
-        text(ax, a, yB + dy*yR, st, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', fsz);
+        if q < 0.05
+            if q < 0.001, st = '***'; elseif q < 0.01, st = '**'; else, st = '*'; end
+            text(ax, a, max(amAll(:, a)) + 0.05*yR, st, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', 9);
+        end
     end
-    ylim(ax, [yLo - 0.06*yR, yHi + 0.24*yR]);                     % room for the brackets
-    % legend as in the Neuron figures: filled = WT, open = Het
-    hL = [plot(ax, nan, nan, 'ko', 'MarkerFaceColor', 'k', 'MarkerSize', 4), ...
-          plot(ax, nan, nan, 'ko', 'MarkerFaceColor', 'w', 'MarkerSize', 4)];
+    ylim(ax, [min(amAll(:)) - 0.06*yR, max(amAll(:)) + 0.18*yR]);  % room for the stars
+    yline(ax, 0, ':', 'Color', [0.6 0.6 0.6]);
+    hL = [plot(ax, nan, nan, 's', 'Color', colWT, 'MarkerFaceColor', colWT, 'MarkerSize', 5), ...
+          plot(ax, nan, nan, 's', 'Color', colHet, 'MarkerFaceColor', colHet, 'MarkerSize', 5)];
     legend(ax, hL, {'WT', 'Het'}, 'Location', 'eastoutside', 'Box', 'off', 'FontSize', 7);
     set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'XLim', [0.4 4.6], 'TickDir', 'out', 'Box', 'off'); title(ax, ttl);
     if m == 1, ylabel(ax, 'slope (log-log)'); else, ylabel(ax, 'level (log_{10} \muV^2/Hz)'); end
