@@ -24,6 +24,8 @@
 %      statistics are still computed and written here.
 %   c, d  the same for the VEP.
 %   e  window means per mouse, both modalities, with corrected significance.
+%      After the 2026-11-22 revision every dot has the same opacity and the
+%      auditory and visual windows are two separate panels (e AEP, f VEP).
 %
 % Statistics: the two channels of an area are averaged and one linear
 % mixed-effects model is fitted per measure x area
@@ -34,6 +36,12 @@
 % their own per-panel FDR.
 %
 % Outputs: Figures/Fig2_AEP_VEP.png/.svg/.pdf
+%          Figures/Fig3/Fig3<panel>.svg/.png: every subplot on its own for
+%          layout in Inkscape (manuscript Fig. 3 after the 2026-11-22
+%          revision): a1-a4 AEP waveforms, b AEP window-mean effects,
+%          c1-c4 VEP waveforms, d VEP window-mean effects, e AEP and f VEP
+%          window means per mouse.  Earlier files are first moved to
+%          Figures/Fig3/archive/<timestamp>/.
 %          Results/Fig2_ERP_windowmean_LMEM.csv (primary measure)
 %          Results/Fig2_<AEP|VEP>_components_area_LMEM.csv (area level)
 %          Results/Fig2_<AEP|VEP>_components_channel_LMEM.csv (channel level)
@@ -256,7 +264,8 @@ for d = 1:2
         end
         title(ax, sprintf('%s %s', dataset, areaNames{a}));
         xlabel(ax, 'Time (ms)'); if a == 1, ylabel(ax, 'Amplitude (\muV)'); end
-        text(ax, -0.28, 1.1, sprintf('%s%d', char('a' + 2*(d-1)), a), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 10);
+        text(ax, -0.28, 1.1, sprintf('%s%d', char('a' + 2*(d-1)), a), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 10, 'Tag', 'panelLetter');
+        axWave(d, a) = ax;                   %#ok<SAGROW> % kept for the single-panel export
         if a == 1
             % Label the measurement windows above the shading.
             for w = 1:size(WS.lims, 1)
@@ -296,7 +305,7 @@ for d = 1:2
     set(axW, 'YTick', fliplr(yPos), 'YTickLabel', repmat(fliplr(areaNames), 1, size(WS.lims,1)), ...
         'YLim', [0.5 nWrow+0.5], 'FontSize', 7);
     xlabel(axW, 'Het - WT mean potential (\muV, 95% CI)', 'FontSize', 7);
-    text(axW, -0.06, 1.04, char('b' + 2*(d-1)), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11);
+    text(axW, -0.06, 1.04, char('b' + 2*(d-1)), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
     title(axW, 'primary measure: fixed-window mean', 'FontWeight', 'normal', 'FontSize', 7.5);
 
 end
@@ -344,50 +353,56 @@ for d = 1:2
     end
 end
 
-% ---- 8. Panel e: window means per mouse, both modalities ----------------
-axE = nexttile(tl, 17, [1 4]); hold(axE, 'on');
-xPos = 0; xtP = []; xtL = {};
-winLab = struct('x', {}, 'txt', {});
+% ---- 8. Panels e, f: window means per mouse, one panel per modality ------
+% 2026-11-22 revision: every dot has the same opacity (the cortical area that
+% receives the stimulus is no longer drawn darker), and the auditory (e) and
+% visual (f) windows are separate panels.  Only the drawing changed: the
+% corrected p values still come from the single family of step 7, which spans
+% both modalities.
+rng(1);                                         % reproducible horizontal jitter
+dotAlpha = 0.6;
+eTiles = [17 19];
+axE = gobjects(1, 2);
 for d = 1:2
     ds = datasets{d}; WS = winStore.(ds);
+    axE(d) = nexttile(tl, eTiles(d), [1 2]); ax = axE(d); hold(ax, 'on');
+    xPos = 0; xtP = []; xtL = {};
+    winLab = struct('x', {}, 'txt', {});
     for w = 1:numel(WS.names)
         for a = 1:4
             xPos = xPos + 1;
             am = accumarray(WS.animalIdx, WS.winMean(:, a, w), [WS.nAnimals 1], @mean);
             isH = WS.animalGeno == "Het";
-            alph = 0.25; if strcmp(areaNames{a}, sensoryArea.(ds)), alph = 0.8; end
-            scatter(axE, xPos - 0.17 + 0.05*randn(sum(~isH),1), am(~isH), 6, colWT,  'filled', 'MarkerFaceAlpha', alph);
-            scatter(axE, xPos + 0.17 + 0.05*randn(sum( isH),1), am( isH), 6, colHet, 'filled', 'MarkerFaceAlpha', alph);
-            plot(axE, xPos - 0.17 + [-0.1 0.1], mean(am(~isH))*[1 1], '-', 'Color', colWT,  'LineWidth', 1.4);
-            plot(axE, xPos + 0.17 + [-0.1 0.1], mean(am( isH))*[1 1], '-', 'Color', colHet, 'LineWidth', 1.4);
+            scatter(ax, xPos - 0.17 + 0.05*randn(sum(~isH),1), am(~isH), 6, colWT,  'filled', 'MarkerFaceAlpha', dotAlpha);
+            scatter(ax, xPos + 0.17 + 0.05*randn(sum( isH),1), am( isH), 6, colHet, 'filled', 'MarkerFaceAlpha', dotAlpha);
+            plot(ax, xPos - 0.17 + [-0.1 0.1], mean(am(~isH))*[1 1], '-', 'Color', colWT,  'LineWidth', 1.4);
+            plot(ax, xPos + 0.17 + [-0.1 0.1], mean(am( isH))*[1 1], '-', 'Color', colHet, 'LineWidth', 1.4);
             if WS.adjP(a,w) < 0.05
                 if WS.adjP(a,w) < 0.001, st = '***'; elseif WS.adjP(a,w) < 0.01, st = '**'; else, st = '*'; end
-                text(axE, xPos, max(am) + 0.07*range(am), st, 'HorizontalAlignment', 'center', 'FontSize', 8);
+                text(ax, xPos, max(am) + 0.07*range(am), st, 'HorizontalAlignment', 'center', 'FontSize', 8);
             end
             xtP(end+1) = xPos;                          %#ok<SAGROW>
             xtL{end+1} = areaNames{a};                  %#ok<SAGROW>
         end
-        % Name the window once, above its block of four areas, instead of
+        % Name the window once, below its block of four areas, instead of
         % repeating it on every tick.
         winLab(end+1) = struct('x', xPos - 1.5, ...
             'txt', sprintf('%s %s', ds, strrep(WS.names{w}, 'Mean', '')));  %#ok<SAGROW>
-        if w < numel(WS.names), xline(axE, xPos + 0.5, 'Color', [0.85 0.85 0.85]); end
+        if w < numel(WS.names), xline(ax, xPos + 0.5, 'Color', [0.85 0.85 0.85]); end
     end
-    if d == 1, xline(axE, xPos + 0.5, 'k', 'LineWidth', 1.2); end
+    yline(ax, 0, ':', 'Color', [0.6 0.6 0.6]);
+    set(ax, 'XTick', xtP, 'XTickLabel', xtL, 'XLim', [0.4 xPos+0.6], 'FontSize', 6, 'XTickLabelRotation', 0);
+    ylabel(ax, 'mean potential (\muV)', 'FontSize', 7);
+    yl = ylim(ax);
+    for k = 1:numel(winLab)
+        text(ax, winLab(k).x, yl(1) - 0.16*diff(yl), winLab(k).txt, ...
+            'HorizontalAlignment', 'center', 'FontSize', 6.5, 'FontWeight', 'bold');
+    end
+    ylim(ax, [yl(1) - 0.22*diff(yl), yl(2) + 0.05*diff(yl)]);   % headroom: the top dot was clipped
+    text(ax, -0.11, 1.10, char('e' + d - 1), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
+    title(ax, sprintf('%s: fixed-window mean signed potential, one dot per mouse', ds), 'FontSize', 7.5);
+    box(ax, 'off');
 end
-yline(axE, 0, ':', 'Color', [0.6 0.6 0.6]);
-set(axE, 'XTick', xtP, 'XTickLabel', xtL, 'XLim', [0.4 xPos+0.6], 'FontSize', 6, 'XTickLabelRotation', 0);
-ylabel(axE, 'mean potential (\muV)', 'FontSize', 7);
-yl = ylim(axE);
-for k = 1:numel(winLab)
-    text(axE, winLab(k).x, yl(1) - 0.16*diff(yl), winLab(k).txt, ...
-        'HorizontalAlignment', 'center', 'FontSize', 6.5, 'FontWeight', 'bold');
-end
-ylim(axE, [yl(1) - 0.22*diff(yl), yl(2)]);
-text(axE, -0.055, 1.10, 'e', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11);
-text(axE, 0.5, 1.10, 'Fixed-window mean signed potential, one dot per mouse (AEP left, VEP right)', ...
-    'Units', 'normalized', 'HorizontalAlignment', 'center', 'FontSize', 8, 'FontWeight', 'bold');
-box(axE, 'off');
 
 % ---- 9. Write the window-mean statistics table --------------------------
 wRows = table();
@@ -410,9 +425,54 @@ fprintf('\nWindow-mean contrasts (adjP < 0.05):\n');
 disp(wRows(wRows.adjP < 0.05, {'dataset','window','area','estimate','CIlow','CIhigh','adjP','hedgesG','family'}));
 
 save(fullfile(dirDerived, 'erp_component_features.mat'), '-struct', 'featStore');
+% Never overwrite earlier figures: the whole-figure files and the single
+% panels of manuscript Fig. 3 are first moved to Figures/Fig3/archive/<timestamp>/.
+panelDir = fullfile(dirFigures, 'Fig3');
+if ~exist(panelDir, 'dir'), mkdir(panelDir); end
+oldFiles = [dir(fullfile(panelDir, 'Fig3*.png')); dir(fullfile(panelDir, 'Fig3*.svg')); ...
+            dir(fullfile(dirFigures, 'Fig2_AEP_VEP.*'))];
+if ~isempty(oldFiles)
+    archiveDir = fullfile(panelDir, 'archive', char(datetime('now', 'Format', 'yyyyMMdd_HHmmss')));
+    mkdir(archiveDir);
+    for k = 1:numel(oldFiles), movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir); end
+    fprintf('%d earlier files moved to %s\n', numel(oldFiles), archiveDir);
+end
 figPos = get(fig, 'Position');
 set(fig, 'PaperUnits', 'centimeters', 'PaperSize', figPos(3:4), 'PaperPosition', [0 0 figPos(3:4)]);
 print(fig, fullfile(dirFigures, 'Fig2_AEP_VEP.png'), '-dpng', sprintf('-r%d', figDPI));
 print(fig, fullfile(dirFigures, 'Fig2_AEP_VEP.svg'), '-dsvg');
 print(fig, fullfile(dirFigures, 'Fig2_AEP_VEP.pdf'), '-dpdf');   % vector PDF for the LaTeX manuscript
 fprintf('Figure 2 saved to %s\n', dirFigures);
+
+% ---- 10. Every subplot on its own, as SVG and PNG, for layout in Inkscape --
+% Manuscript Fig. 3 after the 2026-11-22 revision.  Each axes is copied with
+% its legend into a figure of its own; the panel letters are deleted from the
+% copy because they are added in Inkscape.  Old panels are never overwritten:
+% they are first moved to Figures/Fig3/archive/<timestamp>/.
+% {axes, file name, width x height in cm}
+panelList = {axWave(1,1), 'Fig3a1', [4.5 4]; axWave(1,2), 'Fig3a2', [4.5 4]; ...
+             axWave(1,3), 'Fig3a3', [4.5 4]; axWave(1,4), 'Fig3a4', [4.5 4]; ...
+             axWin(1),    'Fig3b',  [8 6];   ...
+             axWave(2,1), 'Fig3c1', [4.5 4]; axWave(2,2), 'Fig3c2', [4.5 4]; ...
+             axWave(2,3), 'Fig3c3', [4.5 4]; axWave(2,4), 'Fig3c4', [4.5 4]; ...
+             axWin(2),    'Fig3d',  [8 8];   ...
+             axE(1),      'Fig3e',  [8 5.5]; axE(2), 'Fig3f', [11 5.5]};
+for k = 1:size(panelList, 1)
+    ax = panelList{k, 1}; sizeCm = panelList{k, 3};
+    objs = ax;
+    if ~isempty(ax.Legend), objs = [objs ax.Legend]; end %#ok<AGROW>
+    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+    if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
+    copyobj(objs, f2);
+    ax2 = findobj(f2, 'Type', 'axes');
+    delete(findobj(ax2, 'Tag', 'panelLetter'));
+    % one font size for every stand-alone panel (the composite used larger
+    % type for the waveforms), so the panels match when placed side by side
+    set(ax2, 'FontSize', 7, 'TitleFontSizeMultiplier', 1.1);
+    set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
+    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
+    print(f2, fullfile(panelDir, [panelList{k, 2} '.png']), '-dpng', sprintf('-r%d', figDPI));
+    print(f2, fullfile(panelDir, [panelList{k, 2} '.svg']), '-dsvg');
+    close(f2);
+end
+fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDir);
