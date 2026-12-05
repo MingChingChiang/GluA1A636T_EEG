@@ -419,6 +419,18 @@ save(fullfile(dirDerived, sprintf('tf_features%s.mat', sfx)), '-struct', 'featSt
 % back to A4 and the figure sits on a 595 x 842 pt sheet with a wide band of
 % white below it; \includegraphics then scales that white space along with the
 % artwork, so the figure printed far smaller than its caption width.
+% Never overwrite earlier figures (standing rule, 2026-12-05): move every
+% existing file of this figure into <figure folder>/archive/<timestamp>/
+% before writing the new ones.
+archiveDir = fullfile(panelDir, 'archive', char(datetime('now', 'Format', 'yyyyMMdd_HHmmss')));
+oldFiles = [dir(fullfile(panelDir, 'Fig4*.*')); dir(fullfile(dirFigures, ['Fig3_ERSP_ITC' sfx '.*']))];
+if ~isempty(oldFiles)
+    mkdir(archiveDir);
+    for k = 1:numel(oldFiles)
+        movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir);
+    end
+    fprintf('%d earlier files moved to %s\n', numel(oldFiles), archiveDir);
+end
 figPos = get(fig, 'Position');
 set(fig, 'PaperUnits', 'centimeters', 'PaperSize', figPos(3:4), ...
          'PaperPosition', [0 0 figPos(3:4)]);
