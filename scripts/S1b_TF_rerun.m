@@ -18,8 +18,8 @@
 % Trial screening: the p2p criterion of S1 (5 x session median per channel)
 % PLUS rejection of any trial that contains a non-finite value or a flat
 % channel (max == min), one common mask over all 8 channels.  Every VEP
-% session contains one all-zero trial (trial 1); S1 does not remove it, so
-% for VEP nKept here = S1 (nTrials - nRejected) - 1.  A zero trial makes the
+% session contains one all-zero trial (trial 1); S1 now removes it as well, so
+% nKept here = S1 (nTrials - nRejected).  A zero trial makes the
 % phase z./abs(z) = 0/0, i.e. NaN ITC everywhere (bug in the first v2 run).
 %
 % Variants (all computed from the same screened trials):

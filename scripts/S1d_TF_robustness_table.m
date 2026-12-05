@@ -8,8 +8,8 @@
 %   C15  3 -> 15 cycles (primary; gamma temporal FWHM 56-79 ms)
 %   C30  3 -> 30 cycles (= EEGLAB [3 0.8]; gamma FWHM 112-133 ms)
 %   S1   3 -> 75 cycles (original EEGLAB [3 0.5]; gamma FWHM ~280 ms)
-% Note: the S1 visual data still contain the all-zero first trial of every
-% VEP session (see S1b_TF_rerun.m); C15 and C30 exclude it.
+% All three settings exclude the all-zero first trial of every VEP session
+% (S1 since commit bbb2356; see S1b_TF_rerun.m).
 %
 % Output: Results/Fig4_TF_robustness.xlsx with two sheets
 %   early_gamma_ITC  the 16 early-window gamma ITC contrasts (Fig. 4e/f);
