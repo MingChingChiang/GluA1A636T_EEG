@@ -485,3 +485,69 @@ for k = 1:size(panelList, 1)
     close(f2);
 end
 fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDir);
+
+% ---- 11. Alternative style for panels e, f: scatter + box plot -----------
+% Requested 2026-12-05 to compare with the dot + mean-bar style above.  For
+% each genotype x area x window: the box spans the 25th-75th percentile of
+% the animal means, the line inside it is the median, the whiskers reach the
+% 5th and 95th percentiles, and every mouse is drawn as a dot on top.  The
+% significance stars are the same corrected values as in panels e, f.
+% Outputs: Figures/Fig3/Fig3e_box.svg/.png (AEP), Fig3f_box.svg/.png (VEP).
+rng(1);                                         % reproducible horizontal jitter
+boxW = 0.26;                                    % box width (x units)
+for d = 1:2
+    ds = datasets{d}; WS = winStore.(ds);
+    sizeCm = [9 5.5];
+    f3 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+    if ~isMATLABReleaseOlderThan('R2025a'), theme(f3, 'light'); end
+    ax = axes(f3); hold(ax, 'on');
+    xPos = 0; xtP = []; xtL = {}; winX = []; winTxt = {};
+    allVals = [];
+    for w = 1:numel(WS.names)
+        for a = 1:4
+            xPos = xPos + 1;
+            am = accumarray(WS.animalIdx, WS.winMean(:, a, w), [WS.nAnimals 1], @mean);
+            allVals = [allVals; am]; %#ok<AGROW>
+            for g = 1:2
+                v = am(WS.animalGeno == genoNames{g});
+                xc = xPos + (g - 1.5) * 0.36;
+                pc = prctile(v, [5 25 50 75 95]);
+                col = genoColors(g, :);
+                % whiskers (5th-95th percentile) with short caps
+                plot(ax, [xc xc], [pc(1) pc(2)], '-', 'Color', col, 'LineWidth', 0.8);
+                plot(ax, [xc xc], [pc(4) pc(5)], '-', 'Color', col, 'LineWidth', 0.8);
+                plot(ax, xc + boxW/4*[-1 1], [pc(1) pc(1)], '-', 'Color', col, 'LineWidth', 0.8);
+                plot(ax, xc + boxW/4*[-1 1], [pc(5) pc(5)], '-', 'Color', col, 'LineWidth', 0.8);
+                % box (25th-75th percentile) and median
+                patch(ax, xc + boxW/2*[-1 1 1 -1], [pc(2) pc(2) pc(4) pc(4)], col, ...
+                    'FaceAlpha', 0.15, 'EdgeColor', col, 'LineWidth', 0.8);
+                plot(ax, xc + boxW/2*[-1 1], [pc(3) pc(3)], '-', 'Color', col, 'LineWidth', 1.6);
+                % one dot per mouse, same opacity for every dot
+                scatter(ax, xc + (rand(numel(v),1)-0.5)*boxW*0.8, v, 6, col, 'filled', 'MarkerFaceAlpha', 0.6);
+            end
+            if WS.adjP(a,w) < 0.05
+                if WS.adjP(a,w) < 0.001, st = '***'; elseif WS.adjP(a,w) < 0.01, st = '**'; else, st = '*'; end
+                text(ax, xPos, max(am) + 0.07*range(am), st, 'HorizontalAlignment', 'center', 'FontSize', 8);
+            end
+            xtP(end+1) = xPos; xtL{end+1} = areaNames{a}; %#ok<SAGROW>
+        end
+        winX(end+1) = xPos - 1.5; winTxt{end+1} = sprintf('%s %s', ds, strrep(WS.names{w}, 'Mean', '')); %#ok<SAGROW>
+        if w < numel(WS.names), xline(ax, xPos + 0.5, 'Color', [0.85 0.85 0.85]); end
+    end
+    yline(ax, 0, ':', 'Color', [0.6 0.6 0.6]);
+    yl = [min(allVals) max(allVals)] + [-0.05 0.12] * range(allVals);
+    for k = 1:numel(winX)
+        text(ax, winX(k), yl(1) - 0.10*diff(yl), winTxt{k}, 'HorizontalAlignment', 'center', 'FontSize', 6.5, 'FontWeight', 'bold');
+    end
+    ylim(ax, [yl(1) - 0.16*diff(yl), yl(2)]);
+    set(ax, 'XTick', xtP, 'XTickLabel', xtL, 'XLim', [0.4 xPos+0.6], 'FontSize', 7, 'TickDir', 'out', 'Box', 'off', 'XTickLabelRotation', 0);
+    ylabel(ax, 'mean potential (\muV)');
+    title(ax, sprintf('%s: box = 25-75%%, line = median, whiskers = 5-95%%', ds), 'FontSize', 7.5);
+    set(ax, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
+    set(f3, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
+    nm = sprintf('Fig3%s_box', char('e' + d - 1));
+    print(f3, fullfile(panelDir, [nm '.png']), '-dpng', sprintf('-r%d', figDPI));
+    print(f3, fullfile(panelDir, [nm '.svg']), '-dsvg');
+    close(f3);
+end
+fprintf('Box-plot versions of e and f saved to %s\n', panelDir);
