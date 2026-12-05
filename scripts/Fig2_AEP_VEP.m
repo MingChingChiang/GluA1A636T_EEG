@@ -65,7 +65,14 @@ winDef = struct( ...
 winStore = struct();                         % per-dataset window-mean values and stats
 
 fig = figure('Units', 'centimeters', 'Position', [2 2 17 26], 'Color', 'w');
-tl  = tiledlayout(fig, 5, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
+% Layout from the user's sketch (2026-12-05): for each modality a 2 x 2 block
+% of waveforms (one per area) with the tall window-mean forest plot to its
+% right; below both, the per-mouse window means, AEP left and VEP right.
+% The grid has 6 columns: waveforms take 2 columns, the forest 2 columns and
+% 2 rows, panels e and f 3 columns each.
+tl  = tiledlayout(fig, 5, 6, 'TileSpacing', 'compact', 'Padding', 'compact');
+waveTiles = [1 3 7 9; 13 15 19 21];        % tile of each area, AEP row 1, VEP row 2
+forestTile = [5 17];
 % 5 rows: AEP waveforms (1), AEP effects (2), VEP waveforms (3),
 % VEP effects (4), and the per-mouse window means of both modalities (5).
 
@@ -229,9 +236,9 @@ for d = 1:2
     writetable(resTime, fullfile(dirResults, sprintf('Fig2_%s_timeresolved_LMEM.csv', dataset)));
 
     % ---- 5. Panels: waveforms per area ---------------------------------
-    rowOffset = (d - 1) * 8;                  % AEP uses tiles 1-8, VEP tiles 9-16
+
     for a = 1:4
-        ax = nexttile(tl, rowOffset + a); hold(ax, 'on');
+        ax = nexttile(tl, waveTiles(d, a), [1 2]); hold(ax, 'on');
         animWave = nan(nAnimals, nSamples);
         for k = 1:nAnimals, animWave(k, :) = mean(erpArea(animalIdx == k, a, :), 1); end
         tIn = tERPms >= plotWin{d}(1) & tERPms <= plotWin{d}(2);
@@ -263,7 +270,7 @@ for d = 1:2
             plot(ax, tTest(sig), yBar * ones(1, sum(sig)), 's', 'MarkerSize', 2.2, 'MarkerFaceColor', 'k', 'MarkerEdgeColor', 'k');
         end
         title(ax, sprintf('%s %s', dataset, areaNames{a}));
-        xlabel(ax, 'Time (ms)'); if a == 1, ylabel(ax, 'Amplitude (\muV)'); end
+        xlabel(ax, 'Time (ms)'); ylabel(ax, 'Amplitude (\muV)');
         text(ax, -0.28, 1.1, sprintf('%s%d', char('a' + 2*(d-1)), a), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 10, 'Tag', 'panelLetter');
         axWave(d, a) = ax;                   %#ok<SAGROW> % kept for the single-panel export
         if a == 1
@@ -281,7 +288,7 @@ for d = 1:2
     % This replaces the old peak-amplitude forest plot as the headline
     % statistic of the figure.
     WS = winStore.(dataset);
-    axW = nexttile(tl, rowOffset + 4 + 1, [1 4]); hold(axW, 'on');
+    axW = nexttile(tl, forestTile(d), [2 2]); hold(axW, 'on');
     axWin(d) = axW;                      %#ok<SAGROW> % kept so step 7 can add the stars
     colA = [0.20 0.20 0.20; 0.35 0.55 0.35; 0.75 0.55 0.15; 0.75 0.30 0.30];
     nWrow = 4 * size(WS.lims, 1);
@@ -361,11 +368,11 @@ end
 % both modalities.
 rng(1);                                         % reproducible horizontal jitter
 dotAlpha = 0.6;
-eTiles = [17 19];
+eTiles = [25 28];
 axE = gobjects(1, 2);
 for d = 1:2
     ds = datasets{d}; WS = winStore.(ds);
-    axE(d) = nexttile(tl, eTiles(d), [1 2]); ax = axE(d); hold(ax, 'on');
+    axE(d) = nexttile(tl, eTiles(d), [1 3]); ax = axE(d); hold(ax, 'on');
     xPos = 0; xtP = []; xtL = {};
     winLab = struct('x', {}, 'txt', {});
     for w = 1:numel(WS.names)
@@ -437,6 +444,8 @@ if ~isempty(oldFiles)
     for k = 1:numel(oldFiles), movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir); end
     fprintf('%d earlier files moved to %s\n', numel(oldFiles), archiveDir);
 end
+% The whole figure is a layout preview; panel letters are added in Inkscape.
+delete(findobj(fig, 'Tag', 'panelLetter'));
 figPos = get(fig, 'Position');
 set(fig, 'PaperUnits', 'centimeters', 'PaperSize', figPos(3:4), 'PaperPosition', [0 0 figPos(3:4)]);
 print(fig, fullfile(dirFigures, 'Fig2_AEP_VEP.png'), '-dpng', sprintf('-r%d', figDPI));
@@ -452,11 +461,11 @@ fprintf('Figure 2 saved to %s\n', dirFigures);
 % {axes, file name, width x height in cm}
 panelList = {axWave(1,1), 'Fig3a1', [4.5 4]; axWave(1,2), 'Fig3a2', [4.5 4]; ...
              axWave(1,3), 'Fig3a3', [4.5 4]; axWave(1,4), 'Fig3a4', [4.5 4]; ...
-             axWin(1),    'Fig3b',  [8 6];   ...
+             axWin(1),    'Fig3b',  [6 8.5];   ...
              axWave(2,1), 'Fig3c1', [4.5 4]; axWave(2,2), 'Fig3c2', [4.5 4]; ...
              axWave(2,3), 'Fig3c3', [4.5 4]; axWave(2,4), 'Fig3c4', [4.5 4]; ...
-             axWin(2),    'Fig3d',  [8 8];   ...
-             axE(1),      'Fig3e',  [8 5.5]; axE(2), 'Fig3f', [11 5.5]};
+             axWin(2),    'Fig3d',  [6 8.5];   ...
+             axE(1),      'Fig3e',  [9 5.5]; axE(2), 'Fig3f', [9 5.5]};
 for k = 1:size(panelList, 1)
     ax = panelList{k, 1}; sizeCm = panelList{k, 3};
     objs = ax;
