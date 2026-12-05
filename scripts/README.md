@@ -15,8 +15,12 @@ them in MATLAB and press **Run**; every path is resolved relative to the
 ## Run order
 
 Script file names keep the figure numbers of an earlier draft; the last column
-gives the figure or table each script produces in the submitted manuscript
-(v8.3).
+gives the figure or table each script produces after the revision agreed
+with the co-authors on 2026-11-22 (the v8.3 / v9 number follows in brackets
+where it changed). Each figure script also writes every subplot on its own as
+`.svg` + `.png` into `Figures/<figure>/` (for example `Figures/Fig2/Fig2a1.svg`),
+for layout in Inkscape, and first moves earlier outputs to
+`Figures/<figure>/archive/<timestamp>/`.
 
 | Step | Script | Purpose | Manuscript | Runtime |
 |---|---|---|---|---|
@@ -27,15 +31,15 @@ gives the figure or table each script produces in the submitted manuscript
 | 2b | `Fig2b_ERP_window_means.m` | standalone window-mean statistics, including the confirmatory Holm family | Table 1 | seconds |
 | 3 | `Fig3_ERSP_ITC.m` | time-frequency maps with cluster outlines, band x area summaries, early-window gamma ITC | Fig. 4 | ~2 min |
 | 3b | `Fig3b_early_gamma_ITC.m` | standalone early-window gamma ITC statistics | Fig. 4e; Table 2 | seconds |
-| 4 | `Fig4_connectivity.m` | wPLI area matrices and network views + cluster permutation test | Fig. 5, Fig. S2 | ~70 min first run, seconds after |
-| 4b | `Fig4_make_composite.m` | assembles the connectivity composites | Fig. 5, Fig. S2 | seconds |
-| 5 | `Fig5_basal_PSD.m` | post-stimulation resting spectra + basal features | Fig. 6 | seconds |
-| 5a | `Fig5pre_prestim_basal_PSD.m` | pre-stimulus resting spectra (from the raw recordings) | Fig. 2 | minutes |
-| 5b | `Fig5prepost_paired_PSD.m` | same-day pre- vs post-stimulation comparison | Fig. S3 | minutes |
-| 6 | `Fig6_LASSO_classification.m` | stimulus-free classifier, 30 repeated inner splits (needs 2 and 5) | Fig. 7a-c | ~15 min |
-| 6b | `Fig6b_LASSO_windowmean.m` | feature-set comparison: spectra alone, + window means, + peaks (needs 2b and 5) | Fig. 7d-f | ~20 min |
+| 4 | `Fig4_connectivity.m` | wPLI area matrices and network views + cluster permutation test | Fig. 5 (AEP, VEP), Fig. S3 (between stimuli; was S2) | ~70 min first run, seconds after |
+| 4b | `Fig4_make_composite.m` | assembles the connectivity composites (superseded by the single-panel export) | Fig. 5, Fig. S3 | seconds |
+| 5 | `Fig5_basal_PSD.m` | post-stimulation resting spectra of all animals + basal features | Fig. S1 (was Fig. 6) | seconds |
+| 5a | `Fig5pre_prestim_basal_PSD.m` | pre-stimulus resting spectra (from the raw recordings) | Fig. 2a-e | minutes |
+| 5b | `Fig5prepost_paired_PSD.m` | same-day pre- vs post-stimulation comparison | Fig. 2f-j (was Fig. S3) | minutes |
+| 6 | `Fig6_LASSO_classification.m` | stimulus-free classifier, 30 repeated inner splits (needs 2 and 5) | removed (was Fig. 7a-c) | ~15 min |
+| 6b | `Fig6b_LASSO_windowmean.m` | feature-set comparison: spectra alone, + window means, + peaks (needs 2b and 5) | removed (was Fig. 7d-f) | ~20 min |
 | 7 | `Fig1_design_overview.m` | experimental design (needs outputs of 1); the article figure was finished by hand (montage drawing, histology, rig photo) | Fig. 1 | seconds |
-| S | `FigS4_peak_censoring.m` | peak latencies of every component and the P2 window-edge censoring | Fig. S1 | seconds |
+| S | `FigS4_peak_censoring.m` | peak latencies of every component and the P2 window-edge censoring | Fig. S2 (was S1) | seconds |
 
 Analyses run for the paper but not reported as figures (quality control,
 cohort effects, effect size and ICC, connectivity estimator): `FigS1_QC.m`,
