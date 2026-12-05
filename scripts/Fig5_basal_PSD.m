@@ -296,28 +296,50 @@ title(ax, 'Genotype effect per area (* q_{FDR} < 0.05)');
 panelLetter(fig, ax, 'c');
 axC = ax;
 
-% (d) aperiodic slope and offset per area: animal means as dots, session values faint
+% (d, e) slope and 55 Hz level per area as bar graphs in the style of the
+% preceding paper from the same laboratory (Chen et al. 2026 Neuron, its
+% Fig. 1): WT grey bar with filled dots, Het white bar with open dots, black
+% outlines, mean +/- SEM of the animal means, one dot per animal, and a
+% bracket with the FDR-corrected LMEM result ("ns" when q >= 0.05).  This
+% panel style is the one place where the genotypes are not drawn in blue and
+% magenta (user's choice, 2026-12-05).  The statistics are unchanged: the
+% LMEM on sessions above.
+rng(1);                                         % reproducible horizontal jitter
+measureNames = {'slope', 'level55'};
 for m = 1:2
     ax = nexttile(tl, 6 + m); hold(ax, 'on');                    % row 4: tiles 7 and 8
     if m == 1, vals = apSlopeArea; ttl = '1/f slope (30-100 Hz)'; else, vals = apLevel55Area; ttl = '1/f level at 55 Hz'; end
+    % animal means of every area, used for the dots and for the axis range
+    amAll = nan(nAnimals, 4);
+    for a = 1:4, amAll(:, a) = accumarray(animalIdx, vals(:, a), [nAnimals 1], @mean); end
+    yLo = min([amAll(:); 0]); yHi = max([amAll(:); 0]); yR = yHi - yLo;
     for a = 1:4
         for g = 1:2
-            xc = a + (g - 1.5) * 0.35;
-            selS = genotype == genoNames{g};
-            scatter(ax, xc + (rand(sum(selS),1)-0.5)*0.15, vals(selS, a), 8, genoColors(g,:), 'filled', 'MarkerFaceAlpha', 0.25);
-            am = accumarray(animalIdx, vals(:, a), [nAnimals 1], @mean);
-            am = am(animalGeno == genoNames{g});
-            scatter(ax, xc + (rand(numel(am),1)-0.5)*0.15, am, 18, genoColors(g,:), 'filled', 'MarkerEdgeColor', 'k', 'LineWidth', 0.3);
-            errorbar(ax, xc + 0.15, mean(am), std(am)/sqrt(numel(am)), 'Color', 'k', 'LineWidth', 1, 'CapSize', 3);
+            xc = a + (g - 1.5) * 0.38;
+            am = amAll(animalGeno == genoNames{g}, a);
+            % WT: grey bar, filled black dots; Het: white bar, open dots
+            if g == 1, barFace = [0.62 0.62 0.62]; dotFace = 'k'; else, barFace = 'w'; dotFace = 'w'; end
+            bar(ax, xc, mean(am), 0.34, 'FaceColor', barFace, 'EdgeColor', 'k', 'LineWidth', 0.8);
+            scatter(ax, xc + (rand(numel(am),1)-0.5)*0.18, am, 14, 'k', 'filled', ...
+                'MarkerFaceColor', dotFace, 'MarkerEdgeColor', 'k', 'LineWidth', 0.6);
+            errorbar(ax, xc, mean(am), std(am)/sqrt(numel(am)), 'Color', 'k', 'LineWidth', 0.8, 'CapSize', 4);
         end
-        measureNames = {'slope', 'level55'};
+        % significance bracket over the two bars: stars from the FDR q of the
+        % LMEM (* < 0.05, ** < 0.01, *** < 0.001), "ns" otherwise
         rowD = strcmp(resD.area, areaNames{a}) & strcmp(resD.measure, measureNames{m});
-        if resD.q_FDR(rowD) < 0.05
-            text(ax, a, max(vals(:, a)) * 1.02 + 0.02*range(vals(:)), qLabel(resD.q_FDR(rowD)), 'HorizontalAlignment', 'center', 'FontSize', 7);
-        end
+        q = resD.q_FDR(rowD);
+        if q < 0.001, st = '***'; elseif q < 0.01, st = '**'; elseif q < 0.05, st = '*'; else, st = 'ns'; end
+        yB = max([amAll(:, a); 0]) + 0.07*yR;
+        plot(ax, a + 0.19*[-1 -1 1 1], yB + 0.025*yR*[-1 0 0 -1], 'k-', 'LineWidth', 0.8);
+        if strcmp(st, 'ns'), fsz = 7; dy = 0.05; else, fsz = 10; dy = 0.02; end
+        text(ax, a, yB + dy*yR, st, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', fsz);
     end
-    yl = ylim(ax); ylim(ax, [yl(1), yl(2) + 0.12*diff(yl)]);      % room for the q labels under the title
-    set(ax, 'XTick', 1:4, 'XTickLabel', areaNames); title(ax, ttl);
+    ylim(ax, [yLo - 0.06*yR, yHi + 0.24*yR]);                     % room for the brackets
+    % legend as in the Neuron figures: filled = WT, open = Het
+    hL = [plot(ax, nan, nan, 'ko', 'MarkerFaceColor', 'k', 'MarkerSize', 4), ...
+          plot(ax, nan, nan, 'ko', 'MarkerFaceColor', 'w', 'MarkerSize', 4)];
+    legend(ax, hL, {'WT', 'Het'}, 'Location', 'eastoutside', 'Box', 'off', 'FontSize', 7);
+    set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'XLim', [0.4 4.6], 'TickDir', 'out', 'Box', 'off'); title(ax, ttl);
     if m == 1, ylabel(ax, 'slope (log-log)'); else, ylabel(ax, 'level (log_{10} \muV^2/Hz)'); end
     panelLetter(fig, ax, char('c' + m));
     axDE(m) = ax;                                       %#ok<SAGROW>
