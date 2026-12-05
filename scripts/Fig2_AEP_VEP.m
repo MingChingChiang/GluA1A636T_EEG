@@ -490,7 +490,9 @@ fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDir);
 % Requested 2026-12-05 to compare with the dot + mean-bar style above.  For
 % each genotype x area x window: the box spans the 25th-75th percentile of
 % the animal means, the line inside it is the median, the whiskers reach the
-% 5th and 95th percentiles, and every mouse is drawn as a dot on top.  The
+% most extreme mouse within 1.5 x IQR of the box (Tukey; 2026-12-05, replacing
+% 5th-95th percentiles, which 12-13 mice per group cannot estimate),
+% and every mouse is drawn as a dot on top.  The
 % significance stars are the same corrected values as in panels e, f.
 % Outputs: Figures/Fig3/Fig3e_box.svg/.png (AEP), Fig3f_box.svg/.png (VEP).
 rng(1);                                         % reproducible horizontal jitter
@@ -511,9 +513,12 @@ for d = 1:2
             for g = 1:2
                 v = am(WS.animalGeno == genoNames{g});
                 xc = xPos + (g - 1.5) * 0.36;
-                pc = prctile(v, [5 25 50 75 95]);
+                % Tukey box plot: quartiles, median, and whiskers to the most extreme
+                % animal within 1.5 x IQR of the box (Krzywinski & Altman 2014)
+                qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
+                pc = [min(v(v >= qs(1) - 1.5*iq)), qs, max(v(v <= qs(3) + 1.5*iq))];
                 col = genoColors(g, :);
-                % whiskers (5th-95th percentile) with short caps
+                % whiskers (Tukey, 1.5 x IQR) with short caps
                 plot(ax, [xc xc], [pc(1) pc(2)], '-', 'Color', col, 'LineWidth', 0.8);
                 plot(ax, [xc xc], [pc(4) pc(5)], '-', 'Color', col, 'LineWidth', 0.8);
                 plot(ax, xc + boxW/4*[-1 1], [pc(1) pc(1)], '-', 'Color', col, 'LineWidth', 0.8);
@@ -542,7 +547,7 @@ for d = 1:2
     ylim(ax, [yl(1) - 0.16*diff(yl), yl(2)]);
     set(ax, 'XTick', xtP, 'XTickLabel', xtL, 'XLim', [0.4 xPos+0.6], 'FontSize', 7, 'TickDir', 'out', 'Box', 'off', 'XTickLabelRotation', 0);
     ylabel(ax, 'mean potential (\muV)');
-    title(ax, sprintf('%s: box = 25-75%%, line = median, whiskers = 5-95%%', ds), 'FontSize', 7.5);
+    title(ax, sprintf('%s: box = 25-75%%, line = median, whiskers = 1.5 x IQR', ds), 'FontSize', 7.5);
     set(ax, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
     set(f3, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
     nm = sprintf('Fig3%s_box', char('e' + d - 1));

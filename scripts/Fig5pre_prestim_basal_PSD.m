@@ -420,8 +420,10 @@ axC = ax;
 % (d, e) slope and 55 Hz level per area as scatter + box plots, the same style
 % as Fig. 3e, f (user's choice, 2026-12-05, replacing the Neuron-style bars):
 % for each genotype the box spans the 25th-75th percentile of the animal
-% means, the line inside it is the median, the whiskers reach the 5th and
-% 95th percentiles, and every animal is a dot; WT blue, Het magenta.  Stars
+% means, the line inside it is the median, the whiskers reach the most
+% extreme animal within 1.5 x IQR of the box (Tukey; 2026-12-05, replacing
+% 5th-95th percentiles, which n = 5-13 animals cannot estimate),
+% and every animal is a dot; WT blue, Het magenta.  Stars
 % give the FDR-corrected LMEM result (* < 0.05, ** < 0.01, *** < 0.001).
 % The statistics are unchanged: the LMEM on sessions above.
 rng(1);                                         % reproducible horizontal jitter
@@ -438,9 +440,12 @@ for m = 1:2
         for g = 1:2
             xc = a + (g - 1.5) * 0.36;
             v = amAll(animalGeno == genoNames{g}, a);
-            pc = prctile(v, [5 25 50 75 95]);
+            % Tukey box plot: quartiles, median, and whiskers to the most extreme
+            % animal within 1.5 x IQR of the box (Krzywinski & Altman 2014)
+            qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
+            pc = [min(v(v >= qs(1) - 1.5*iq)), qs, max(v(v <= qs(3) + 1.5*iq))];
             col = genoColors(g, :); boxW = 0.26;
-            % whiskers (5th-95th percentile) with short caps
+            % whiskers (Tukey, 1.5 x IQR) with short caps
             plot(ax, [xc xc], [pc(1) pc(2)], '-', 'Color', col, 'LineWidth', 0.8);
             plot(ax, [xc xc], [pc(4) pc(5)], '-', 'Color', col, 'LineWidth', 0.8);
             plot(ax, xc + boxW/4*[-1 1], [pc(1) pc(1)], '-', 'Color', col, 'LineWidth', 0.8);
