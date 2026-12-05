@@ -38,11 +38,36 @@
 %   0-140 ms).  They replaced 0-100 / 0-200 ms on 2026-11-02 (meeting item M6),
 %   after the genotype results had been seen; see Fig3b_early_gamma_ITC.m.
 %
-% Outputs: Figures/Fig3_ERSP_ITC.png/.svg, Results/Fig3_*.csv,
-%          Results/derived/tf_features.mat
+% Wavelet setting (2026-12-05): set tfSource before running.
+%   'C15' (primary)  own Morlet, 3 cycles at 2 Hz -> 15 at 100 Hz, from
+%                    S1b_TF_rerun.m (Results/derived/TF_rerun_v2_*.mat)
+%   'C30'            3 -> 30 cycles (= EEGLAB [3 0.8]), same file
+%   'S1'             original EEGLAB newtimef [3 0.5] (3 -> 75 cycles),
+%                    Results/derived/ERP_features_*.mat
+%   Rule fixed before the rerun: gamma-range temporal FWHM <= 80 ms (the
+%   shortest analysis window), which C15 meets.  C30 and S1 are sensitivity
+%   settings; S1d_TF_robustness_table.m puts all three side by side.
+%
+% Outputs (manuscript Fig. 4):
+%   composite   Figures/Fig3_ERSP_ITC<sfx>.png/.svg/.pdf
+%   panels      Figures/Fig4[/<setting>]/Fig4a1.svg/.png ... one file pair
+%               per subplot for layout in Inkscape:
+%               a1/a2 ERSP maps (AEP/VEP), b1/b2 ERSP band x area t,
+%               c1/c2 ITC maps, d1/d2 ITC band x area t,
+%               e early gamma ITC (AEP), f early gamma ITC (VEP)
+%   tables      Results/Fig3_*<sfx>.csv; Results/derived/tf_features<sfx>.mat
+%   <sfx> is empty for the primary setting C15 and '_C30' / '_S1' otherwise.
 % -------------------------------------------------------------------------
-clear; clc; close all;
+if exist('tfSource', 'var'), tfSourceKeep = tfSource; end
+clearvars -except tfSourceKeep; clc; close all;
+if exist('tfSourceKeep', 'var'), tfSource = tfSourceKeep; clear tfSourceKeep; else, tfSource = 'C15'; end
 run(fullfile(fileparts(mfilename('fullpath')), 'config_project.m'));
+assert(ismember(tfSource, {'C15','C30','S1'}), 'tfSource must be C15, C30 or S1');
+if strcmp(tfSource, 'C15'), sfx = ''; else, sfx = ['_' tfSource]; end
+panelDir = fullfile(dirFigures, 'Fig4');
+if ~strcmp(tfSource, 'C15'), panelDir = fullfile(panelDir, ['sensitivity_' tfSource]); end
+if ~exist(panelDir, 'dir'), mkdir(panelDir); end
+fprintf('Fig. 4 time-frequency, wavelet setting %s\n', tfSource);
 
 datasets    = {'AEP', 'VEP'};
 primaryArea = {'AC', 'VC'};                  % area shown in the maps
@@ -66,17 +91,19 @@ earlyITC  = struct();               % filled inside the dataset loop below
 tSummary = nan(nBands, 4, 2, 2);   % band x area x measure(ERSP,ITC) x dataset(AEP,VEP)
 qSummary = nan(nBands, 4, 2, 2);
 
-% red-white-blue colormap for difference / t maps
-cmDiff = [linspace(0,1,64)' linspace(0,1,64)' ones(64,1); ones(64,1) linspace(1,0,64)' linspace(1,0,64)'];
+% Blue-to-yellow colormap for every heatmap (parula, as in Jhong et al. 2026
+% Fig. 1f).  The colour limits are symmetric about zero, so zero difference
+% (or t = 0) always sits at the middle of the scale (green).
+cmDiff = parula(256);
 
 for d = 1:2
     dataset = datasets{d};
-    W = load(fullfile(dirDerived, sprintf('ERP_features_WT_%s.mat',  dataset)), 'ersp', 'itc', 'tfTimes', 'tfFreqs', 'sessionInfo');
-    H = load(fullfile(dirDerived, sprintf('ERP_features_Het_%s.mat', dataset)), 'ersp', 'itc', 'sessionInfo');
+    [W.ersp, W.itc, tfT, tfF, W.sessionInfo] = loadTF(tfSource, 'WT',  dataset, dirDerived);
+    [H.ersp, H.itc, ~,   ~,   H.sessionInfo] = loadTF(tfSource, 'Het', dataset, dirDerived);
     ersp = cat(1, W.ersp, H.ersp);           % sessions x 8 x nF x nT
     itc  = cat(1, W.itc,  H.itc);
     info = [W.sessionInfo; H.sessionInfo];
-    tfT  = W.tfTimes; tfF = W.tfFreqs;
+    clear W H
     nSess = height(info);
     genotype = categorical(info.genotype, {'WT','Het'});
     cohort   = categorical(info.cohort);
@@ -173,7 +200,7 @@ for d = 1:2
         q = pSorted .* n ./ (1:n)'; q = flipud(cummin(flipud(q))); q(order) = q; res.q_FDR(sel) = q;
         qMaps(:, :, m) = reshape(q, nBands, 4);
     end
-    writetable(res, fullfile(dirResults, sprintf('Fig3_%s_ERSP_ITC_band_area_LMEM.csv', dataset)));
+    writetable(res, fullfile(dirResults, sprintf('Fig3_%s_ERSP_ITC_band_area_LMEM%s.csv', dataset, sfx)));
     fprintf('\n%s band x area LMEM:\n', dataset); disp(res(res.q_FDR < 0.05, :));
     featStore.(dataset) = struct('info', info, 'erspBand', erspBand, 'itcBand', itcBand, 'evokedWin', evokedWin{d}, 'res', res);
 
@@ -272,6 +299,7 @@ mapTitle  = {'Het - WT evoked power', 'Het - WT phase locking'};
 mapCLim   = {[-2 2], [-0.15 0.15]};
 mapLabel  = {'\Delta ERSP (dB)', '\Delta ITC'};
 letters   = {'a', 'b'; 'c', 'd'};          % block x (map, summary)
+panelList = cell(0, 6);                    % axes, file name, colour-bar label, size (cm), y tick labels, y label
 
 for m = 1:2
     r0 = blockRow(m);
@@ -288,6 +316,7 @@ for m = 1:2
             contour(ax, S.t, S.f, double(S.trend), [0.5 0.5], 'k--', 'LineWidth', 0.7);
         end
         xline(ax, 0, 'k:'); if d == 2, xline(ax, 500, 'k:'); end
+        panelList(end+1, :) = {ax, sprintf('Fig4%s%d', letters{m, 1}, d), mapLabel{m}, [8.5 6.5], {}, 'Frequency (Hz)'}; %#ok<SAGROW>
         set(ax, 'FontSize', 7, 'TickDir', 'out', 'YTick', 0:20:100);
         xlabel(ax, 'Time (ms)', 'FontSize', 7);
         if d == 1, ylabel(ax, 'Frequency (Hz)', 'FontSize', 7); end
@@ -300,12 +329,13 @@ for m = 1:2
             title(ax, mapTitle{m}, 'FontSize', 7.5, 'FontWeight', 'normal');
         end
         if d == 1
-            text(ax, -0.22, 1.09, letters{m, 1}, 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11);
+            text(ax, -0.22, 1.09, letters{m, 1}, 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
         end
 
         % band x area LMEM t map, delta at the bottom
         ax = nexttile(tl, (r0 + 4 - 1) * 2 + d, [3 1]);
         imagesc(ax, tSummary(:, :, m, d)); axis(ax, 'xy');
+        panelList(end+1, :) = {ax, sprintf('Fig4%s%d', letters{m, 2}, d), 't (Het vs WT)', [7 6], bandLabels, ''}; %#ok<SAGROW>
         colormap(ax, cmDiff); clim(ax, [-5 5]); hold(ax, 'on');
         for b = 1:nBands, for a = 1:4
             if qSummary(b, a, m, d) < 0.05
@@ -317,18 +347,20 @@ for m = 1:2
             'TickLength', [0 0], 'FontSize', 6.5);
         if d == 2, set(ax, 'YTickLabel', []); cb = colorbar(ax); cb.FontSize = 6; cb.Label.String = 't (Het vs WT)'; end
         if d == 1
-            text(ax, -0.22, 1.10, letters{m, 2}, 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11);
+            text(ax, -0.22, 1.10, letters{m, 2}, 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
         end
     end
 end
 
-% Panel e: early-window gamma ITC, one dot per mouse.  The area that receives
-% the stimulus is drawn solid because only it is in the confirmatory family.
-axF = nexttile(tl, (17 - 1) * 2 + 1, [5 2]);
-hold(axF, 'on');
-xPos = 0; xtickPos = []; xtickLab = {};
+% Panels e (auditory) and f (visual): early-window gamma ITC, one dot per
+% mouse.  The area that receives the stimulus is drawn solid because only it
+% is in the confirmatory family.
+eLetters = {'e', 'f'};
 for d = 1:2
+    axF = nexttile(tl, (17 - 1) * 2 + d, [5 1]);
+    hold(axF, 'on');
     E = earlyITC.(datasets{d});
+    xPos = 0; xtickPos = []; xtickLab = {};
     for a = 1:4
         for bb = 1:numel(E.bands)
             xPos = xPos + 1;
@@ -348,25 +380,19 @@ for d = 1:2
             xtickLab{end+1}  = sprintf('%s %s', areaNames{a}, bs);   %#ok<SAGROW>
         end
     end
-    if d == 1, xline(axF, xPos + 0.5, 'k', 'LineWidth', 1.2); end
+    set(axF, 'XTick', xtickPos, 'XTickLabel', xtickLab, 'XLim', [0.4 xPos+0.6], ...
+        'FontSize', 6.5, 'TickLabelInterpreter', 'tex', 'XTickLabelRotation', 45);
+    if d == 1, ylabel(axF, 'ITC (early window)', 'FontSize', 7); end
+    title(axF, sprintf('%s  %g-%g ms', datasets{d}, earlyWin{d}(1), earlyWin{d}(2)), 'FontSize', 7.5);
+    text(axF, -0.15, 1.10, eLetters{d}, 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
+    box(axF, 'off');
+    panelList(end+1, :) = {axF, ['Fig4' eLetters{d}], '', [8.5 6.5], {}, 'ITC (early window)'}; %#ok<SAGROW>
 end
-set(axF, 'XTick', xtickPos, 'XTickLabel', xtickLab, 'XLim', [0.4 xPos+0.6], ...
-    'FontSize', 6.5, 'TickLabelInterpreter', 'tex', 'XTickLabelRotation', 45);
-ylabel(axF, 'ITC (early window)', 'FontSize', 7);
-for k = 1:2
-    text(axF, (k - 0.5)/2, 0.99, sprintf('%s  %g-%g ms', datasets{k}, earlyWin{k}(1), earlyWin{k}(2)), ...
-        'Units', 'normalized', 'HorizontalAlignment', 'center', 'VerticalAlignment', 'top', ...
-        'FontSize', 7.5, 'FontWeight', 'bold');
-end
-text(axF, -0.08, 1.10, 'e', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11);
-text(axF, 0.5, 1.10, 'Early-window gamma phase locking (one dot per mouse)', ...
-    'Units', 'normalized', 'HorizontalAlignment', 'center', 'FontSize', 8, 'FontWeight', 'bold');
-box(axF, 'off');
 
 % Cluster table for the outlines of panels a and c
 mapClusters = table();
 for d = 1:2, for m = 1:2, mapClusters = [mapClusters; mapStore{d, m}.clusters]; end, end %#ok<AGROW>
-writetable(mapClusters, fullfile(dirResults, 'Fig3_map_clusters.csv'));
+writetable(mapClusters, fullfile(dirResults, sprintf('Fig3_map_clusters%s.csv', sfx)));
 disp(mapClusters(mapClusters.p_cluster < 0.05, :));
 
 
@@ -382,10 +408,10 @@ for d = 1:2
         end
     end
 end
-writetable(fRows, fullfile(dirResults, 'Fig3f_early_gamma_ITC.csv'));
+writetable(fRows, fullfile(dirResults, sprintf('Fig3f_early_gamma_ITC%s.csv', sfx)));
 fprintf('\nPanel f (early gamma ITC), adjP < 0.05:\n'); disp(fRows(fRows.adjP < 0.05, :));
 
-save(fullfile(dirDerived, 'tf_features.mat'), '-struct', 'featStore');
+save(fullfile(dirDerived, sprintf('tf_features%s.mat', sfx)), '-struct', 'featStore');
 % Match the paper to the figure before printing.  Without this, -dpdf falls
 % back to A4 and the figure sits on a 595 x 842 pt sheet with a wide band of
 % white below it; \includegraphics then scales that white space along with the
@@ -393,7 +419,54 @@ save(fullfile(dirDerived, 'tf_features.mat'), '-struct', 'featStore');
 figPos = get(fig, 'Position');
 set(fig, 'PaperUnits', 'centimeters', 'PaperSize', figPos(3:4), ...
          'PaperPosition', [0 0 figPos(3:4)]);
-print(fig, fullfile(dirFigures, 'Fig3_ERSP_ITC.png'), '-dpng', sprintf('-r%d', figDPI));
-print(fig, fullfile(dirFigures, 'Fig3_ERSP_ITC.svg'), '-dsvg');
-print(fig, fullfile(dirFigures, 'Fig3_ERSP_ITC.pdf'), '-dpdf');   % vector PDF for the LaTeX manuscript
-fprintf('Figure 3 saved to %s\n', dirFigures);
+print(fig, fullfile(dirFigures, ['Fig3_ERSP_ITC' sfx '.png']), '-dpng', sprintf('-r%d', figDPI));
+print(fig, fullfile(dirFigures, ['Fig3_ERSP_ITC' sfx '.svg']), '-dsvg');
+print(fig, fullfile(dirFigures, ['Fig3_ERSP_ITC' sfx '.pdf']), '-dpdf');   % vector PDF for the LaTeX manuscript
+fprintf('Figure 3 (manuscript Fig. 4) saved to %s\n', dirFigures);
+
+% Every subplot on its own, as SVG and PNG, for layout in Inkscape.
+for k = 1:size(panelList, 1)
+    exportPanel(panelList{k, 1}, panelDir, panelList{k, 2}, panelList{k, 3}, panelList{k, 4}, ...
+        panelList{k, 5}, panelList{k, 6}, figDPI);
+end
+fprintf('%d panels saved to %s\n', size(panelList, 1), panelDir);
+
+% =========================================================================
+function [ersp, itc, tfT, tfF, info] = loadTF(tfSource, genotype, dataset, dirDerived)
+% Load ERSP (dB) and ITC as sessions x 8 x freqs x times, times in ms.
+if strcmp(tfSource, 'S1')
+    S = load(fullfile(dirDerived, sprintf('ERP_features_%s_%s.mat', genotype, dataset)), ...
+        'ersp', 'itc', 'tfTimes', 'tfFreqs', 'sessionInfo');
+    ersp = S.ersp; itc = S.itc; tfT = S.tfTimes; tfF = S.tfFreqs; info = S.sessionInfo;
+else
+    S = load(fullfile(dirDerived, sprintf('TF_rerun_v2_%s_%s.mat', genotype, dataset)), ...
+        'ersp', 'itc', 'tOut', 'freqs', 'sessionInfo', 'vNames');
+    v = find(strcmp(S.vNames, tfSource));
+    assert(numel(v) == 1, 'variant %s not found in TF_rerun_v2_%s_%s.mat', tfSource, genotype, dataset);
+    ersp = S.ersp(:, :, :, :, v, 1);     % baseline -1000..-200 ms
+    itc  = S.itc(:, :, :, :, v);
+    tfT  = S.tOut * 1000;                % s -> ms
+    tfF  = S.freqs;
+    info = S.sessionInfo;
+end
+assert(~any(isnan(itc(:))) && ~any(isnan(ersp(:))), 'NaN in %s %s %s', tfSource, genotype, dataset);
+end
+
+function exportPanel(ax, outDir, name, cbLabel, sizeCm, yTickLab, yLab, dpi)
+% Copy one axes into its own figure and save it as .svg and .png.
+f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+ax2 = copyobj(ax, f2);
+delete(findobj(ax2, 'Tag', 'panelLetter'));          % letters are added in Inkscape
+set(ax2, 'Units', 'normalized', 'Position', [0.17 0.22 0.60 0.66]);
+colormap(ax2, colormap(ax));
+% the right-hand column of the composite drops shared y labels; restore them
+if ~isempty(yTickLab), set(ax2, 'YTickLabel', yTickLab); end
+if ~isempty(yLab), ylabel(ax2, yLab, 'FontSize', 7); end
+if ~isempty(cbLabel)
+    cb = colorbar(ax2); cb.FontSize = 6; cb.Label.String = cbLabel;
+end
+set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
+print(f2, fullfile(outDir, [name '.png']), '-dpng', sprintf('-r%d', dpi));
+print(f2, fullfile(outDir, [name '.svg']), '-dsvg');
+close(f2);
+end
