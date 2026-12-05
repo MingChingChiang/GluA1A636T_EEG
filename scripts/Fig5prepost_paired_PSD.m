@@ -41,6 +41,11 @@
 %   separately for each contrast.
 %
 % Outputs: Figures/Fig5prepost_paired_PSD.png/.svg/.pdf,
+%          Figures/Fig2/Fig2f1-f4, g, h, i, j .svg/.png: analysis A as single
+%          panels of manuscript Fig. 2 (2026-11-22 revision: the same-day
+%          pre vs post comparison moved from Additional file 1 into Fig. 2;
+%          panels a-e come from Fig5pre_prestim_basal_PSD.m).  Earlier
+%          files of these panels are first moved to Figures/Fig2/archive/<timestamp>/.
 %          Results/Fig5prepost_*.csv, Results/derived/poststim_raw_PSD.mat
 % -------------------------------------------------------------------------
 clear; clc; close all;
@@ -201,6 +206,7 @@ for a = 1:4
             sprintf('Het pre (n=%d)', sum(animGeno == "Het")), 'Het post'}, 'Location', 'northeast', 'Box', 'off');
     end
     if a == 1, panelLetter(fig, ax, 'a'); end
+    axA(a) = ax;                                        %#ok<SAGROW> % kept for the single-panel export
 end
 
 % (b) Het - WT band power before and after stimulation
@@ -222,6 +228,7 @@ set(ax, 'YTick', 1:nBands, 'YTickLabel', fliplr(bandLabels), 'YLim', [0.5 nBands
 xlabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Genotype effect, all channels');
 legend(ax, hb, {'pre', 'post'}, 'Location', 'southwest', 'Box', 'off');
 panelLetter(fig, ax, 'b');
+axB = ax;
 
 % (c) post - pre change in band power within each genotype
 ax = nexttile(tl, 6); hold(ax, 'on');
@@ -236,6 +243,7 @@ set(ax, 'YTick', 1:nBands, 'YTickLabel', fliplr(bandLabels), 'YLim', [0.5 nBands
 xlabel(ax, 'post - pre, log_{10} power (95% CI)'); title(ax, 'Change after stimulation, all channels');
 legend(ax, hc, genoNames, 'Location', 'southeast', 'Box', 'off');
 panelLetter(fig, ax, 'c');
+axC = ax;
 
 % (d, e) slope and level at 55 Hz per area: animal means, pre -> post
 apShow = [1 3];
@@ -264,8 +272,29 @@ for m = 1:2
     xlabel(ax, 'filled = pre, open = post; thick line = genotype mean');
     ylabel(ax, apLabels{apShow(m)});
     panelLetter(fig, ax, char('c' + m));
+    axDE(m) = ax;                                       %#ok<SAGROW>
 end
 title(tl, 'Same animal, same day: resting state before vs after stimulation', 'FontWeight', 'bold', 'FontSize', 10);
+
+% ---- 8. Export ------------------------------------------------------------
+% Never overwrite earlier figures.  Figures/Fig2 is shared with
+% Fig5pre_prestim_basal_PSD.m (panels a-e), so only the files of THIS
+% script's panels (f1-f4, g, h, i, j) and its whole-figure files are archived.
+panelDir = fullfile(dirFigures, 'Fig2');
+if ~exist(panelDir, 'dir'), mkdir(panelDir); end
+% {axes, file name, width x height in cm}
+panelList = {axA(1), 'Fig2f1', [5 4]; axA(2), 'Fig2f2', [5 4]; axA(3), 'Fig2f3', [5 4]; axA(4), 'Fig2f4', [5 4]; ...
+             axB, 'Fig2g', [7 5]; axC, 'Fig2h', [7 5]; axDE(1), 'Fig2i', [8 5.5]; axDE(2), 'Fig2j', [8 5.5]};
+oldFiles = dir(fullfile(dirFigures, 'Fig5prepost_paired_PSD.*'));
+for k = 1:size(panelList, 1)
+    oldFiles = [oldFiles; dir(fullfile(panelDir, [panelList{k, 2} '.png'])); dir(fullfile(panelDir, [panelList{k, 2} '.svg']))]; %#ok<AGROW>
+end
+if ~isempty(oldFiles)
+    archiveDir = fullfile(panelDir, 'archive', char(datetime('now', 'Format', 'yyyyMMdd_HHmmss')));
+    if ~exist(archiveDir, 'dir'), mkdir(archiveDir); end
+    for k = 1:numel(oldFiles), movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir); end
+    fprintf('%d earlier files moved to %s\n', numel(oldFiles), archiveDir);
+end
 
 figPos = get(fig, 'Position');
 set(fig, 'PaperUnits', 'centimeters', 'PaperSize', figPos(3:4), 'PaperPosition', [0 0 figPos(3:4)]);
@@ -273,6 +302,28 @@ print(fig, fullfile(dirFigures, 'Fig5prepost_paired_PSD.png'), '-dpng', sprintf(
 print(fig, fullfile(dirFigures, 'Fig5prepost_paired_PSD.svg'), '-dsvg');
 print(fig, fullfile(dirFigures, 'Fig5prepost_paired_PSD.pdf'), '-dpdf');
 fprintf('Figure saved to %s\n', dirFigures);
+
+% Every subplot on its own, as SVG and PNG, for layout in Inkscape.  Each axes
+% is copied with its legend; panel letters are added in Inkscape.
+for k = 1:size(panelList, 1)
+    ax = panelList{k, 1}; sizeCm = panelList{k, 3};
+    objs = ax;
+    if ~isempty(ax.Legend), objs = [objs ax.Legend]; end %#ok<AGROW>
+    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+    if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
+    copyobj(objs, f2);
+    ax2 = findobj(f2, 'Type', 'axes');
+    set(ax2, 'FontSize', 7, 'TitleFontSizeMultiplier', 1.1);         % one font size for every panel
+    if startsWith(panelList{k, 2}, 'Fig2f')    % the composite labels only its outer spectra
+        xlabel(ax2, 'Frequency (Hz)'); ylabel(ax2, 'log_{10} power (\muV^2/Hz)');
+    end
+    set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
+    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
+    print(f2, fullfile(panelDir, [panelList{k, 2} '.png']), '-dpng', sprintf('-r%d', figDPI));
+    print(f2, fullfile(panelDir, [panelList{k, 2} '.svg']), '-dsvg');
+    close(f2);
+end
+fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDir);
 
 % =========================================================================
 function T = prepTable(T)
