@@ -246,31 +246,56 @@ legend(ax, hc, genoNames, 'Location', 'southeast', 'Box', 'off');
 panelLetter(fig, ax, 'c');
 axC = ax;
 
-% (d, e) slope and level at 55 Hz per area: animal means, pre -> post
+% (d, e) slope and level at 55 Hz per area: animal means, pre -> post.
+% 2026-12-10: a Tukey box plot (as Fig. 2d, e) for each genotype x block,
+% with each animal's pre and post values joined by a thin line.
 apShow = [1 3];
+boxW = 0.14;                                        % box width (x units)
 for m = 1:2
     ax = nexttile(tl, 6 + m); hold(ax, 'on');
     vals = apA.(apNames{apShow(m)});                                % rows x 4 areas
+    allPP = [];                                                     % animal means, for the y range
     for a = 1:4
         for g = 1:2
             sel = find(animGeno == genoNames{g});
-            xc = a + (g - 1.5) * 0.4 + [-0.08 0.08];
+            col = genoColors(g, :);
+            xc = a + (g - 1.5) * 0.4 + [-0.09 0.09];                % pre, post
             pp = nan(numel(sel), 2);
             for k = 1:numel(sel)
                 for bI = 1:2, pp(k, bI) = mean(vals(aiA == sel(k) & TA.block == blk{bI}, a)); end
-                plot(ax, xc, pp(k, :), '-', 'Color', [genoColors(g, :) 0.35], 'LineWidth', 0.6);
             end
-            scatter(ax, xc(1) * ones(numel(sel), 1), pp(:, 1), 10, genoColors(g, :), 'filled');
-            scatter(ax, xc(2) * ones(numel(sel), 1), pp(:, 2), 10, genoColors(g, :));
-            plot(ax, xc, mean(pp, 1), '-', 'Color', genoColors(g, :), 'LineWidth', 2);
+            allPP = [allPP; pp(:)]; %#ok<AGROW>
+            for bI = 1:2
+                v = pp(:, bI);
+                % Tukey box plot: quartiles, median, and whiskers to the most extreme
+                % animal within 1.5 x IQR of the box
+                qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
+                pc = [min(v(v >= qs(1) - 1.5 * iq)), qs, max(v(v <= qs(3) + 1.5 * iq))];
+                plot(ax, xc(bI) * [1 1], pc([1 2]), '-', 'Color', col, 'LineWidth', 0.8);
+                plot(ax, xc(bI) * [1 1], pc([4 5]), '-', 'Color', col, 'LineWidth', 0.8);
+                plot(ax, xc(bI) + boxW/4*[-1 1], [pc(1) pc(1)], '-', 'Color', col, 'LineWidth', 0.8);
+                plot(ax, xc(bI) + boxW/4*[-1 1], [pc(5) pc(5)], '-', 'Color', col, 'LineWidth', 0.8);
+                patch(ax, xc(bI) + boxW/2*[-1 1 1 -1], [pc(2) pc(2) pc(4) pc(4)], col, ...
+                    'FaceAlpha', 0.15, 'EdgeColor', col, 'LineWidth', 0.8);
+                plot(ax, xc(bI) + boxW/2*[-1 1], [pc(3) pc(3)], '-', 'Color', col, 'LineWidth', 1.6);
+            end
+            % each animal: pre (filled) joined to post (open)
+            for k = 1:numel(sel)
+                plot(ax, xc, pp(k, :), '-', 'Color', [col 0.35], 'LineWidth', 0.5);
+            end
+            scatter(ax, xc(1) * ones(numel(sel), 1), pp(:, 1), 9, col, 'filled', 'MarkerFaceAlpha', 0.6);
+            scatter(ax, xc(2) * ones(numel(sel), 1), pp(:, 2), 9, col, 'MarkerEdgeAlpha', 0.8);
         end
-        S = resA(resA.contrast == "GxB" & resA.measure == apNames{apShow(m)} & resA.area == areaNames{a}, :);
-        text(ax, a, max(vals(:)) + 0.12 * range(vals(:)), sprintf('q_{GxB}=%.2f', S.q_FDR), 'HorizontalAlignment', 'center', 'FontSize', 6);
     end
-    set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'XLim', [0.4 4.6], ...
-        'YLim', [min(vals(:)) - 0.05 * range(vals(:)), max(vals(:)) + 0.22 * range(vals(:))]);
+    yR = range(allPP);
+    for a = 1:4
+        S = resA(resA.contrast == "GxB" & resA.measure == apNames{apShow(m)} & resA.area == areaNames{a}, :);
+        text(ax, a, max(allPP) + 0.10 * yR, sprintf('q_{GxB}=%.2f', S.q_FDR), 'HorizontalAlignment', 'center', 'FontSize', 6);
+    end
+    set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'XLim', [0.4 4.6], 'TickDir', 'out', ...
+        'YLim', [min(allPP) - 0.06 * yR, max(allPP) + 0.20 * yR]);
     title(ax, apLabels{apShow(m)});
-    xlabel(ax, 'filled = pre, open = post; thick line = genotype mean');
+    xlabel(ax, 'filled = pre, open = post; box = 25-75%, line = median, whiskers = 1.5 x IQR');
     ylabel(ax, apLabels{apShow(m)});
     panelLetter(fig, ax, char('c' + m));
     axDE(m) = ax;                                       %#ok<SAGROW>
@@ -285,7 +310,7 @@ panelDir = fullfile(dirFigures, 'Fig2');
 if ~exist(panelDir, 'dir'), mkdir(panelDir); end
 % {axes, file name, width x height in cm}
 panelList = {axA(1), 'Fig2f1', [5 4]; axA(2), 'Fig2f2', [5 4]; axA(3), 'Fig2f3', [5 4]; axA(4), 'Fig2f4', [5 4]; ...
-             axB, 'Fig2g', [7 5]; axC, 'Fig2h', [7 5]; axDE(1), 'Fig2i', [8 5.5]; axDE(2), 'Fig2j', [8 5.5]};
+             axB, 'Fig2g', [7 5]; axC, 'Fig2h', [7 5]; axDE(1), 'Fig2i', [9 5.5]; axDE(2), 'Fig2j', [9 5.5]};
 oldFiles = dir(fullfile(dirFigures, 'Fig5prepost_paired_PSD.*'));
 for k = 1:size(panelList, 1)
     oldFiles = [oldFiles; dir(fullfile(panelDir, [panelList{k, 2} '.png'])); dir(fullfile(panelDir, [panelList{k, 2} '.svg']))]; %#ok<AGROW>
