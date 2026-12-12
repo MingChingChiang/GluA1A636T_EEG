@@ -72,6 +72,8 @@ rowDataset  = {};
 rowGenotype = {};
 rowAnimal   = {};
 rowCohort   = {};
+rowDay      = [];      % recording day of the animal (1, 2, ...)
+rowDayKey   = {};      % unique session id, <animal>_<cohort>_d<day>
 rowArea     = {};
 rowBand     = {};
 rowITC      = [];      % raw ITC, for plotting
@@ -114,6 +116,8 @@ for iMod = 1:nMod
                     rowGenotype{end+1, 1} = gName;
                     rowAnimal{end+1, 1}   = char(S.sessionInfo.animal(s));
                     rowCohort{end+1, 1}   = num2str(S.sessionInfo.cohort(s));
+                    rowDay(end+1, 1)      = S.sessionInfo.dayIndex(s);
+                    rowDayKey{end+1, 1}   = char(S.sessionInfo.dayKey(s));
                     rowArea{end+1, 1}     = aName;
                     rowBand{end+1, 1}     = bName;
                     rowITC(end+1, 1)      = double(val);
@@ -124,8 +128,8 @@ for iMod = 1:nMod
     end
 end
 
-T = table(rowDataset, rowGenotype, rowAnimal, rowCohort, rowArea, rowBand, rowITC, rowITCz, ...
-    'VariableNames', {'dataset', 'genotype', 'animal', 'cohort', 'area', 'band', 'itc', 'itc_atanh'});
+T = table(rowDataset, rowGenotype, rowAnimal, rowCohort, rowDay, rowDayKey, rowArea, rowBand, rowITC, rowITCz, ...
+    'VariableNames', {'dataset', 'genotype', 'animal', 'cohort', 'dayIndex', 'dayKey', 'area', 'band', 'itc', 'itc_atanh'});
 
 T.genotype = categorical(T.genotype, {'WT', 'Het'});
 T.animal   = categorical(T.animal);

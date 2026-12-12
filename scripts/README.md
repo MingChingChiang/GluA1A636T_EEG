@@ -40,6 +40,7 @@ for layout in Inkscape, and first moves earlier outputs to
 | 6b | `Fig6b_LASSO_windowmean.m` | feature-set comparison: spectra alone, + window means, + peaks (needs 2b and 5) | removed (was Fig. 7d-f) | ~20 min |
 | 7 | `Fig1_design_overview.m` | experimental design (needs outputs of 1); the article figure was finished by hand (montage drawing, histology, rig photo) | Fig. 1 | seconds |
 | S | `FigS4_peak_censoring.m` | peak latencies of every component and the P2 window-edge censoring | Fig. S2 (was S1) | seconds |
+| 9 | `S9_export_source_data.m` | run last: per-session values behind every statistical panel (Excel, one sheet per panel) and animal means for GraphPad Prism, into `Results/SourceData/`; refits every model and stops unless the published statistics are reproduced | Source Data | ~1 min |
 
 Analyses run for the paper but not reported as figures (quality control,
 cohort effects, effect size and ICC, connectivity estimator): `FigS1_QC.m`,

@@ -71,6 +71,8 @@ rowDataset  = {};
 rowGenotype = {};
 rowAnimal   = {};
 rowCohort   = {};
+rowDay      = [];      % recording day of the animal (1, 2, ...)
+rowDayKey   = {};      % unique session id, <animal>_<cohort>_d<day>
 rowArea     = {};
 rowMeasure  = {};
 rowValue    = [];
@@ -111,6 +113,8 @@ for iData = 1:2
                     rowGenotype{end+1, 1} = gName;
                     rowAnimal{end+1, 1}   = char(S.sessionInfo.animal(s));
                     rowCohort{end+1, 1}   = num2str(S.sessionInfo.cohort(s));
+                    rowDay(end+1, 1)      = S.sessionInfo.dayIndex(s);
+                    rowDayKey{end+1, 1}   = char(S.sessionInfo.dayKey(s));
                     rowArea{end+1, 1}     = aName;
                     rowMeasure{end+1, 1}  = winList{w, 2};
                     rowValue(end+1, 1)    = val;
@@ -120,8 +124,8 @@ for iData = 1:2
     end
 end
 
-T = table(rowDataset, rowGenotype, rowAnimal, rowCohort, rowArea, rowMeasure, rowValue, ...
-    'VariableNames', {'dataset', 'genotype', 'animal', 'cohort', 'area', 'measure', 'value'});
+T = table(rowDataset, rowGenotype, rowAnimal, rowCohort, rowDay, rowDayKey, rowArea, rowMeasure, rowValue, ...
+    'VariableNames', {'dataset', 'genotype', 'animal', 'cohort', 'dayIndex', 'dayKey', 'area', 'measure', 'value'});
 
 % fitlme needs categorical predictors with WT as the reference level.
 T.genotype = categorical(T.genotype, {'WT', 'Het'});
