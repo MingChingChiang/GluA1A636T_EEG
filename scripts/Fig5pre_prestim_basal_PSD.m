@@ -378,7 +378,7 @@ for a = 1:4
     title(ax, areaNames{a});
     if a >= 3, xlabel(ax, 'Frequency (Hz)'); end
     if mod(a, 2) == 1, ylabel(ax, 'log_{10} power (\muV^2/Hz)'); end
-    if a == 4
+    if a == 1     % one genotype key, in the first data panel (reading starts top left)
         legend(ax, hLine, {sprintf('WT (n=%d)', sum(isWTanimal)), sprintf('Het (n=%d)', sum(isHetanimal))}, ...
             'Location', 'northeast', 'Box', 'off');
     end
@@ -413,7 +413,7 @@ for b = 1:nBands, for a = 1:4
     if (tMapA(b, a) + cl) / (2 * cl) < 0.35, stCol = 'w'; else, stCol = 'k'; end
     if qMapA(b, a) < 0.05, text(ax, a, b - 0.12, '*', 'HorizontalAlignment', 'center', 'FontSize', 10, 'FontWeight', 'bold', 'Color', stCol); end
 end, end
-title(ax, 'Genotype effect per area (* q_{FDR} < 0.05)');
+title(ax, 'Genotype effect per area');   % star meaning (q_FDR < 0.05) goes in the caption
 panelLetter(fig, ax, 'c');
 axC = ax;
 
@@ -482,9 +482,27 @@ title(tl, 'Pre-stimulus resting state', 'FontWeight', 'bold', 'FontSize', 10);
 % panels (a1-a4, b, c, d, e) and its whole-figure files are archived.
 panelDir = fullfile(dirFigures, 'Fig2');
 if ~exist(panelDir, 'dir'), mkdir(panelDir); end
-% {axes, file name, width x height in cm}
-panelList = {axA(1), 'Fig2a1', [5 4]; axA(2), 'Fig2a2', [5 4]; axA(3), 'Fig2a3', [5 4]; axA(4), 'Fig2a4', [5 4]; ...
-             axB, 'Fig2b', [6 5]; axC, 'Fig2c', [6 5]; axDE(1), 'Fig2d', [7 5]; axDE(2), 'Fig2e', [7 5]};
+% Layout grid of the assembled Fig. 2 (2026-12-12).  The figure is 18.3 cm
+% wide (Nature Portfolio double column, 183 mm) and at most 17 cm tall.  Every
+% panel is exported at exactly the size of its cell, and compose_figures.m
+% places the cells side by side without any scaling, so 7 pt text stays 7 pt.
+% Panels of one row share the cell height and the bottom/top margins, so their
+% axes line up.  Panels f-j come from Fig5prepost_paired_PSD.m.
+%   row 1: a1-a4   4 x 4.575 cm wide, 3.4 cm tall
+%   row 2: b c d e 5.0 + 3.6 + 4.85 + 4.85 cm wide, 4.0 cm tall
+%   b and c share their band rows (same axes height, same y range), so c
+%   shows no band names: they are read from b on the left.
+% Columns: {axes, file name, cell [width height] cm,
+%           axes margins [left bottom right top] cm, keep y label, keep legend}
+cellA = [4.575 3.4]; marginA = [0.95 0.75 0.30 0.40];
+panelList = {axA(1), 'Fig2a1', cellA, marginA, true,  true; ...
+             axA(2), 'Fig2a2', cellA, marginA, false, false; ...
+             axA(3), 'Fig2a3', cellA, marginA, false, false; ...
+             axA(4), 'Fig2a4', cellA, marginA, false, false; ...
+             axB,     'Fig2b', [5.00 4.0], [1.75 0.85 0.15 0.40], true,  false; ...
+             axC,     'Fig2c', [3.60 4.0], [0.10 0.85 1.05 0.40], false, false; ...
+             axDE(1), 'Fig2d', [4.85 4.0], [1.00 0.85 0.10 0.40], true,  false; ...   % genotype key is in a1
+             axDE(2), 'Fig2e', [4.85 4.0], [1.00 0.85 0.10 0.40], true,  false};
 oldFiles = dir(fullfile(dirFigures, 'Fig2_prestim_basal_PSD.*'));
 for k = 1:size(panelList, 1)
     oldFiles = [oldFiles; dir(fullfile(panelDir, [panelList{k, 2} '.png'])); dir(fullfile(panelDir, [panelList{k, 2} '.svg']))]; %#ok<AGROW>
@@ -503,23 +521,55 @@ print(fig, fullfile(dirFigures, 'Fig2_prestim_basal_PSD.svg'), '-dsvg');
 print(fig, fullfile(dirFigures, 'Fig2_prestim_basal_PSD.pdf'), '-dpdf');
 fprintf('Figure saved to %s\n', dirFigures);
 
-% Every subplot on its own, as SVG and PNG, for layout in Inkscape.  Each axes
-% is copied with its legend and colorbar; panel letters are added in Inkscape.
+% Every subplot on its own, as SVG and PNG, at the size of its grid cell.
+% Style rules for the journal (Nature Portfolio figure guide): Arial, all
+% text 7 pt (allowed 5-7 pt), thin axes (0.5 pt) with outward ticks.  Panel
+% letters (8 pt bold) are added by compose_figures.m.
 for k = 1:size(panelList, 1)
-    ax = panelList{k, 1}; sizeCm = panelList{k, 3};
+    ax = panelList{k, 1}; cellCm = panelList{k, 3}; mg = panelList{k, 4};
     objs = ax;
     if ~isempty(ax.Colorbar), objs = [objs ax.Colorbar]; end %#ok<AGROW>
-    if ~isempty(ax.Legend),   objs = [objs ax.Legend];   end %#ok<AGROW>
-    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+    if ~isempty(ax.Legend) && panelList{k, 6}, objs = [objs ax.Legend]; end %#ok<AGROW>
+    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 cellCm]);
     if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
     copyobj(objs, f2);
     ax2 = findobj(f2, 'Type', 'axes');
-    set(ax2, 'FontSize', 7, 'TitleFontSizeMultiplier', 1.1);         % one font size for every panel
-    if startsWith(panelList{k, 2}, 'Fig2a')    % the composite labels only its outer spectra
+    % (1) one font and one size for every label, tick and title
+    set(ax2, 'FontName', 'Arial', 'FontSize', 7, 'TitleFontSizeMultiplier', 1, 'LabelFontSizeMultiplier', 1);
+    % (2) thin axis lines and outward ticks
+    set(ax2, 'LineWidth', 0.5, 'TickDir', 'out', 'TickLength', [0.02 0.02]);
+    % (3) data lines 25 % thinner, because the panel is printed smaller than
+    %     before (spectra 1.2 -> 0.9 pt, box outlines 0.8 -> 0.6 pt, medians 1.6 -> 1.2 pt)
+    hasWidth = findobj(ax2, '-property', 'LineWidth');
+    hasWidth(hasWidth == ax2) = [];
+    for h = 1:numel(hasWidth), hasWidth(h).LineWidth = 0.75 * hasWidth(h).LineWidth; end
+    % (4) text drawn inside the axes (stars) no larger than 7 pt
+    txt = findobj(ax2, 'Type', 'text');
+    for t = 1:numel(txt), txt(t).FontName = 'Arial'; txt(t).FontSize = min(txt(t).FontSize, 7); end
+    % (5) the spectra all get an x label; only the leftmost panel of a row keeps its y label
+    if startsWith(panelList{k, 2}, 'Fig2a')
         xlabel(ax2, 'Frequency (Hz)'); ylabel(ax2, 'log_{10} power (\muV^2/Hz)');
     end
-    set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
-    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
+    if ~panelList{k, 5}, ylabel(ax2, ''); end
+    % (6) shorter labels for the small panels; "95% CI" and the star code go in the caption
+    %     b and c sit side by side, so their titles are short: b "All channels", c "Per area"
+    if strcmp(panelList{k, 2}, 'Fig2b')
+        title(ax2, 'All channels'); xlabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
+    end
+    if strcmp(panelList{k, 2}, 'Fig2c')
+        title(ax2, 'Per area'); set(ax2, 'YTickLabel', {}, 'XTickLabelRotation', 0);
+        ax2.Colorbar.Label.String = 't value';
+    end
+    % (7) the axes box sits at fixed margins inside the cell
+    set(ax2, 'Units', 'centimeters', 'Position', [mg(1) mg(2) cellCm(1)-mg(1)-mg(3) cellCm(2)-mg(2)-mg(4)]);
+    lg = findobj(f2, 'Type', 'legend');
+    set(lg, 'FontName', 'Arial', 'FontSize', 7, 'ItemTokenSize', [12 8]);
+    cb2 = findobj(f2, 'Type', 'colorbar');
+    if ~isempty(cb2)    % colorbar in the right margin, as tall as the axes
+        set(cb2, 'FontName', 'Arial', 'FontSize', 7, 'LineWidth', 0.5, 'Units', 'centimeters', ...
+            'Position', [cellCm(1)-mg(3)+0.12, mg(2), 0.18, cellCm(2)-mg(2)-mg(4)]);
+    end
+    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', cellCm, 'PaperPosition', [0 0 cellCm]);
     print(f2, fullfile(panelDir, [panelList{k, 2} '.png']), '-dpng', sprintf('-r%d', figDPI));
     print(f2, fullfile(panelDir, [panelList{k, 2} '.svg']), '-dsvg');
     close(f2);
