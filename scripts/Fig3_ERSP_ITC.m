@@ -370,10 +370,26 @@ for d = 1:2
             am = accumarray(E.animalIdx, E.itc(:, a, bb), [E.nAnimals 1], @mean);
             isH = E.animalGeno == "Het";
             alph = 0.25; if strcmp(areaNames{a}, E.primary), alph = 0.8; end
-            scatter(axF, xPos - 0.17 + 0.05*randn(sum(~isH),1), am(~isH), 9, colWT,  'filled', 'MarkerFaceAlpha', alph);
-            scatter(axF, xPos + 0.17 + 0.05*randn(sum( isH),1), am( isH), 9, colHet, 'filled', 'MarkerFaceAlpha', alph);
-            plot(axF, xPos - 0.17 + [-0.1 0.1], mean(am(~isH))*[1 1], '-', 'Color', colWT,  'LineWidth', 1.6);
-            plot(axF, xPos + 0.17 + [-0.1 0.1], mean(am( isH))*[1 1], '-', 'Color', colHet, 'LineWidth', 1.6);
+            % 2026-12-17: Tukey box plot per genotype (as Fig. 2d, e and Fig. 3e, f):
+            % box = 25-75%, line = median, whiskers to the most extreme mouse
+            % within 1.5 x IQR of the box.  Areas outside the confirmatory
+            % family are drawn faint.
+            lineAlph = 0.35; if strcmp(areaNames{a}, E.primary), lineAlph = 1; end
+            boxW = 0.26;
+            for g = 1:2
+                if g == 1, v = am(~isH); col = colWT; xc = xPos - 0.17;
+                else,      v = am( isH); col = colHet; xc = xPos + 0.17; end
+                qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
+                pc = [min(v(v >= qs(1) - 1.5 * iq)), qs, max(v(v <= qs(3) + 1.5 * iq))];
+                plot(axF, xc * [1 1], pc([1 2]), '-', 'Color', [col lineAlph], 'LineWidth', 0.8);
+                plot(axF, xc * [1 1], pc([4 5]), '-', 'Color', [col lineAlph], 'LineWidth', 0.8);
+                plot(axF, xc + boxW/4*[-1 1], [pc(1) pc(1)], '-', 'Color', [col lineAlph], 'LineWidth', 0.8);
+                plot(axF, xc + boxW/4*[-1 1], [pc(5) pc(5)], '-', 'Color', [col lineAlph], 'LineWidth', 0.8);
+                patch(axF, xc + boxW/2*[-1 1 1 -1], [pc(2) pc(2) pc(4) pc(4)], col, ...
+                    'FaceAlpha', 0.15 * lineAlph, 'EdgeColor', col, 'EdgeAlpha', lineAlph, 'LineWidth', 0.8);
+                plot(axF, xc + boxW/2*[-1 1], [pc(3) pc(3)], '-', 'Color', [col lineAlph], 'LineWidth', 1.6);
+                scatter(axF, xc + (rand(numel(v), 1) - 0.5) * boxW * 0.8, v, 9, col, 'filled', 'MarkerFaceAlpha', alph);
+            end
             if E.adjP(a, bb) < 0.05
                 if E.adjP(a, bb) < 0.001, st = '***'; elseif E.adjP(a, bb) < 0.01, st = '**'; else, st = '*'; end
                 text(axF, xPos, max(am) + 0.06*range(am), st, 'HorizontalAlignment', 'center', 'FontSize', 9);
