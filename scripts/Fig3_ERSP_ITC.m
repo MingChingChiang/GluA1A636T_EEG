@@ -338,7 +338,7 @@ for m = 1:2
         % band x area LMEM t map, delta at the bottom
         ax = nexttile(tl, (r0 + 4 - 1) * 2 + d, [3 1]);
         imagesc(ax, tSummary(:, :, m, d)); axis(ax, 'xy');
-        panelList(end+1, :) = {ax, sprintf('Fig4%s%d', letters{m, 2}, d), 't (Het vs WT)', [7 6], bandLabels, ''}; %#ok<SAGROW>
+        panelList(end+1, :) = {ax, sprintf('Fig4%s%d', letters{m, 2}, d), 't (Het vs WT)', [8.5 6.5], bandLabels, ''}; %#ok<SAGROW>
         colormap(ax, cmDiff); clim(ax, [-5 5]); hold(ax, 'on');
         for b = 1:nBands, for a = 1:4
             if qSummary(b, a, m, d) < 0.05
@@ -473,17 +473,28 @@ f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', 
 if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % see the main figure
 ax2 = copyobj(ax, f2);
 delete(findobj(ax2, 'Tag', 'panelLetter'));          % letters are added in Inkscape
-set(ax2, 'Units', 'normalized', 'Position', [0.17 0.22 0.60 0.66]);
 colormap(ax2, colormap(ax));
 % the right-hand column of the composite drops shared y labels; restore them
 if ~isempty(yTickLab)
-    % band x area panels: the band names need a wider left margin
-    set(ax2, 'YTickLabel', yTickLab, 'Position', [0.30 0.22 0.55 0.66]);
+    % band x area heatmaps (b, d): no axis equal/square, so the 4 x 6 cells
+    % fill the same plot box as the other panels
+    set(ax2, 'YTickLabel', yTickLab);
+    axis(ax2, 'normal');
 end
 if ~isempty(yLab), ylabel(ax2, yLab, 'FontSize', 7); end
+% 2026-12-17: every panel on an 85 x 65 mm canvas with the plot box fixed at
+% 46 x 40 mm, 19 mm from the left and 15 mm from the bottom, so labels and
+% colour bars never change the size of the box.  The colour bar sits at a
+% fixed place right of the box.
 if ~isempty(cbLabel)
     cb = colorbar(ax2); cb.FontSize = 6; cb.Label.String = cbLabel;
+    % MATLAB has no 'millimeters' unit for axes or colour bars; the same
+    % positions in cm: [67 15 3 40] mm
+    cb.Units = 'centimeters';
+    cb.Position = [6.7, 1.5, 0.3, 4.0];
 end
+ax2.Units = 'centimeters';
+ax2.Position = [1.9, 1.5, 4.6, 4.0];      % [19 15 46 40] mm; set after the colour bar, which can move the axes
 set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
 print(f2, fullfile(outDir, [name '.png']), '-dpng', sprintf('-r%d', dpi));
 print(f2, fullfile(outDir, [name '.svg']), '-dsvg');
