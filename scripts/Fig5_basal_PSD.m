@@ -19,13 +19,18 @@
 %   contributed 1-4 sessions), cohort (2021 vs 2022) is a fixed covariate.
 %   P values of the genotype term are corrected with Benjamini-Hochberg FDR
 %   inside each panel family.  Effect size = Hedges g computed on animal means.
+%%
+% Outputs: Results/Fig5*.csv (statistics), Results/FigS1_sample_size.csv,
+%          Results/derived/basal_features.mat (session-level measures),
+%          Results/derived/plotdata_FigS1.mat (what Fig5_basal_PSD_plot.m draws).
+%          After the 2026-11-22 revision this figure (all animals, post-
+%          stimulation block) is Supplementary Fig. S1.
 %
-% Outputs: Figures/Fig5_basal_PSD.png/.svg, Results/Fig5_*.csv
-%          Figures/FigS1/FigS1a1-a4, b, c, d, e .svg/.png: every subplot on
-%          its own for layout in Inkscape.  After the 2026-11-22 revision
-%          this figure (all animals, post-stimulation block) is
-%          Supplementary Fig. S1; earlier files are first moved to
-%          Figures/FigS1/archive/<timestamp>/.
+% STATISTICS AND PLOTTING ARE SEPARATE SCRIPTS (2026-12-19).  This script
+% computes every number and writes the tables; Fig5_basal_PSD_plot.m draws
+% the panels from the saved results.  Every statistics table carries, for
+% the journal (Neurobiology of Disease), the t value, its degrees of freedom
+% and the number of animals and sessions per genotype behind each test.
 % -------------------------------------------------------------------------
 clear; clc; close all;
 run(fullfile(fileparts(mfilename('fullpath')), 'config_project.m'));
@@ -93,6 +98,17 @@ for a = 1:nAnimals, animalGeno(a) = Tb.genotype{find(animalIdx == a, 1)}; end
 isWTanimal  = animalGeno == "WT";
 isHetanimal = animalGeno == "Het";
 
+% Sample size, written into every statistics table below and summarised in
+% Results/FigS1_sample_size.csv (number of sessions each animal contributed).
+nAnimalsWT  = sum(isWTanimal);             nAnimalsHet  = sum(isHetanimal);
+nSessionsWT = sum(genotype == 'WT');       nSessionsHet = sum(genotype == 'Het');
+sessPerAnimal = accumarray(animalIdx, 1);
+sampleSize = table(["WT"; "Het"], [nAnimalsWT; nAnimalsHet], [nSessionsWT; nSessionsHet], ...
+    [min(sessPerAnimal(isWTanimal)); min(sessPerAnimal(isHetanimal))], ...
+    [max(sessPerAnimal(isWTanimal)); max(sessPerAnimal(isHetanimal))], ...
+    'VariableNames', {'genotype','nAnimals','nSessions','minSessionsPerAnimal','maxSessionsPerAnimal'});
+writetable(sampleSize, fullfile(dirResults, 'FigS1_sample_size.csv'));
+disp(sampleSize)
 % Benjamini-Hochberg FDR is written inline wherever it is needed (no extra
 % function).  The three lines are always the same:
 %   [pSorted, order] = sort(p); n = numel(p);
@@ -125,11 +141,14 @@ end
 % FDR over the 6 bands
 p = resB.p; [pSorted, order] = sort(p); n = numel(p);
 q = pSorted .* n ./ (1:n)'; q = flipud(cummin(flipud(q))); q(order) = q; resB.q_FDR = q;
+resB.nAnimals_WT  = repmat(nAnimalsWT,  height(resB), 1); resB.nAnimals_Het  = repmat(nAnimalsHet,  height(resB), 1);
+resB.nSessions_WT = repmat(nSessionsWT, height(resB), 1); resB.nSessions_Het = repmat(nSessionsHet, height(resB), 1);
 writetable(resB, fullfile(dirResults, 'Fig5b_bandpower_allchannels_LMEM.csv'));
 disp(resB)
 
 % ---- 5. LMEM: band power per channel (panel c) ---------------------------
 tMap = nan(nBands, 8); pMap = nan(nBands, 8); estMap = nan(nBands, 8);
+loMap = nan(nBands, 8); hiMap = nan(nBands, 8); dfMap = nan(nBands, 8);
 for b = 1:nBands
     for ch = 1:8
         tbl = table(bandPower(:, ch, b), genotype, cohort, animal, 'VariableNames', {'y','genotype','cohort','animal'});
@@ -138,18 +157,26 @@ for b = 1:nBands
         tMap(b, ch)   = lme.Coefficients.tStat(row);
         pMap(b, ch)   = lme.Coefficients.pValue(row);
         estMap(b, ch) = lme.Coefficients.Estimate(row);
+        loMap(b, ch)  = lme.Coefficients.Lower(row);
+        hiMap(b, ch)  = lme.Coefficients.Upper(row);
+        dfMap(b, ch)  = lme.Coefficients.DF(row);
     end
 end
 p = pMap(:); [pSorted, order] = sort(p); n = numel(p);
 q = pSorted .* n ./ (1:n)'; q = flipud(cummin(flipud(q))); q(order) = q; qMap = reshape(q, size(pMap));
+% the columns after q_FDR were added on 2026-12-19 (journal requirement)
 resC = table(repmat(bandNames', 8, 1), repelem(chanNames', nBands, 1), estMap(:), tMap(:), pMap(:), qMap(:), ...
-    'VariableNames', {'band','channel','estimate_Het_minus_WT','tStat','p','q_FDR'});
+    loMap(:), hiMap(:), dfMap(:), ...
+    'VariableNames', {'band','channel','estimate_Het_minus_WT','tStat','p','q_FDR','CI_low','CI_high','df'});
+resC.nAnimals_WT  = repmat(nAnimalsWT,  height(resC), 1); resC.nAnimals_Het  = repmat(nAnimalsHet,  height(resC), 1);
+resC.nSessions_WT = repmat(nSessionsWT, height(resC), 1); resC.nSessions_Het = repmat(nSessionsHet, height(resC), 1);
 writetable(resC, fullfile(dirResults, 'Fig5c_bandpower_perchannel_LMEM.csv'));
 
 % ---- Band power per AREA (panel c) -----------------------------------------
 % The two hemispheres of an area are averaged (meeting item M9); the per-
 % channel table above is kept for reference but no longer drawn.
 tMapA = nan(nBands, 4); pMapA = nan(nBands, 4); estMapA = nan(nBands, 4);
+loMapA = nan(nBands, 4); hiMapA = nan(nBands, 4); dfMapA = nan(nBands, 4);
 for b = 1:nBands
     for a = 1:4
         y = mean(bandPower(:, areaChannels.(areaNames{a}), b), 2);
@@ -158,19 +185,26 @@ for b = 1:nBands
         row = strcmp(lme.Coefficients.Name, 'genotype_Het');
         tMapA(b, a) = lme.Coefficients.tStat(row); pMapA(b, a) = lme.Coefficients.pValue(row);
         estMapA(b, a) = lme.Coefficients.Estimate(row);
+        loMapA(b, a) = lme.Coefficients.Lower(row); hiMapA(b, a) = lme.Coefficients.Upper(row);
+        dfMapA(b, a) = lme.Coefficients.DF(row);
     end
 end
 p = pMapA(:); [pSorted, order] = sort(p); n = numel(p);
 q = pSorted .* n ./ (1:n)'; q = flipud(cummin(flipud(q))); q(order) = q; qMapA = reshape(q, size(pMapA));
 resCA = table(repmat(bandNames', 4, 1), repelem(string(areaNames'), nBands, 1), estMapA(:), tMapA(:), pMapA(:), qMapA(:), ...
-    'VariableNames', {'band','area','estimate_Het_minus_WT','tStat','p','q_FDR'});
+    loMapA(:), hiMapA(:), dfMapA(:), ...
+    'VariableNames', {'band','area','estimate_Het_minus_WT','tStat','p','q_FDR','CI_low','CI_high','df'});
+resCA.nAnimals_WT  = repmat(nAnimalsWT,  height(resCA), 1); resCA.nAnimals_Het  = repmat(nAnimalsHet,  height(resCA), 1);
+resCA.nSessions_WT = repmat(nSessionsWT, height(resCA), 1); resCA.nSessions_Het = repmat(nSessionsHet, height(resCA), 1);
 writetable(resCA, fullfile(dirResults, 'Fig5c_bandpower_perarea_LMEM.csv'));
 fprintf('Band x area cells with q < 0.05: %d of %d\n', sum(qMapA(:) < 0.05), numel(qMapA));
 disp(resCA(resCA.q_FDR < 0.05, :));
 
 % ---- 6. LMEM: aperiodic slope and offset per area (panel d) --------------
-resD = table('Size', [12 8], 'VariableTypes', {'string','string','double','double','double','double','double','double'}, ...
-    'VariableNames', {'measure','area','estimate_Het_minus_WT','CI_low','CI_high','tStat','p','q_FDR'});
+% (1/f analysis is no longer shown in the article (2026-12-19); the table is
+% kept for reference.)
+resD = table('Size', [12 9], 'VariableTypes', {'string','string','double','double','double','double','double','double','double'}, ...
+    'VariableNames', {'measure','area','estimate_Het_minus_WT','CI_low','CI_high','tStat','p','q_FDR','df'});
 apSlopeArea  = nan(nSess, 4); apOffsetArea = nan(nSess, 4); apLevel55Area = nan(nSess, 4);
 r = 0;
 for a = 1:4
@@ -189,6 +223,7 @@ for a = 1:4
         resD.estimate_Het_minus_WT(r) = lme.Coefficients.Estimate(row);
         resD.CI_low(r) = lme.Coefficients.Lower(row); resD.CI_high(r) = lme.Coefficients.Upper(row);
         resD.tStat(r) = lme.Coefficients.tStat(row); resD.p(r) = lme.Coefficients.pValue(row);
+        resD.df(r) = lme.Coefficients.DF(row);
     end
 end
 % FDR families: the slope and the 55 Hz level, which are drawn (panels d, e),
@@ -198,6 +233,8 @@ for fam = {["slope" "level55"], "offset"}
     p = resD.p(sel); [pSorted, order] = sort(p); n = numel(p);
     q = pSorted .* n ./ (1:n)'; q = flipud(cummin(flipud(q))); q(order) = q; resD.q_FDR(sel) = q;
 end
+resD.nAnimals_WT  = repmat(nAnimalsWT,  height(resD), 1); resD.nAnimals_Het  = repmat(nAnimalsHet,  height(resD), 1);
+resD.nSessions_WT = repmat(nSessionsWT, height(resD), 1); resD.nSessions_Het = repmat(nSessionsHet, height(resD), 1);
 writetable(resD, fullfile(dirResults, 'Fig5d_aperiodic_LMEM.csv'));
 disp(resD)
 
@@ -205,262 +242,10 @@ disp(resD)
 save(fullfile(dirDerived, 'basal_features.mat'), 'Tb', 'bandPower', 'bandPowerAvg', 'apSlope', 'apOffset', ...
     'apSlopeArea', 'apOffsetArea', 'apLevel55Area', 'bandNames', 'bandEdges', 'areaNames');
 
-% ---- 7. Figure -----------------------------------------------------------
-% 4 rows x 2 columns.  Panel a is the four area spectra as a 2 x 2 block
-% (rows 1-2); b and c sit side by side on row 3, d and e on row 4, as before.
-% The earlier 3 x 4 grid put the four spectra in a single row of narrow tiles,
-% which left no width for a linear 1-100 Hz frequency axis.
-fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 20], 'Color', 'w');
-tl = tiledlayout(fig, 4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
-
-% (a) spectra per area: animal-level mean +/- SEM, drawn as ONE continuous
-% trace from 1 to 100 Hz.
-%
-% Earlier versions blanked 52-68 Hz and drew two separate segments.  A broken
-% curve reads as missing or removed data, which invites exactly the suspicion
-% the gap was meant to avoid.  The display therefore uses the notch-filtered
-% spectra (`filtered_*`), where 60 Hz line noise shows as a narrow downward
-% dip -- visibly a filtered artefact rather than a hole.  Outside 55-65 Hz the
-% filtered and unfiltered spectra are identical to within 0.001 log units, so
-% nothing but the notch itself is affected.
-%
-% IMPORTANT: this substitution is for the panel a curves only.  Every
-% statistic in this script (band power, the 1/f fit, panels b-e) continues to
-% use the unfiltered `logPSD` with 55-65 Hz excluded, because the notch
-% pushes power slightly negative inside the stop band.
+% ---- 7. Save what the figure script needs --------------------------------
+% Panel a draws the notch-filtered spectra (see Fig5_basal_PSD_plot.m); the
+% statistics above all use the unfiltered spectra with 55-65 Hz excluded.
 logPSD_display = cat(1, B.filtered_WT, B.filtered_Het);
-fDraw = faxis >= 1 & faxis <= 100;
-% Tiles 1,2 (row 1) and 3,4 (row 2) give the 2 x 2 block: PFC SSC on top,
-% AC VC beneath.
-aTiles = [1 2 3 4];
-for a = 1:4
-    ax = nexttile(tl, aTiles(a)); hold(ax, 'on');
-    chs = areaChannels.(areaNames{a});
-    sessArea = squeeze(mean(logPSD_display(:, chs, :), 2));          % sessions x freq
-    animArea = nan(nAnimals, numel(faxis));
-    for k = 1:nAnimals, animArea(k, :) = mean(sessArea(animalIdx == k, :), 1); end
-    hLine = gobjects(1, 2);
-    for g = 1:2
-        sel = animalGeno == genoNames{g};
-        m = mean(animArea(sel, :), 1); se = std(animArea(sel, :), 0, 1) / sqrt(sum(sel));
-        fill(ax, [faxis(fDraw) fliplr(faxis(fDraw))], ...
-            [m(fDraw)+se(fDraw) fliplr(m(fDraw)-se(fDraw))], genoColors(g,:), ...
-            'FaceAlpha', 0.25, 'EdgeColor', 'none');
-        hLine(g) = plot(ax, faxis(fDraw), m(fDraw), 'Color', genoColors(g,:), 'LineWidth', 1.2);
-    end
-    % Linear frequency axis.  A log axis compresses 30-100 Hz into the last
-    % third of the width, which is where the genotype difference lives; on a
-    % linear axis the gamma range gets the space it needs to be read.
-    set(ax, 'XScale', 'linear', 'XLim', [1 100], 'XTick', 0:20:100, 'YLim', [-0.5 2.6]);
-    title(ax, areaNames{a});
-    % Only the bottom row of the 2 x 2 block carries the x label, and only the
-    % left column the y label, so the four panels are not fringed with
-    % repeated text.
-    if a >= 3, xlabel(ax, 'Frequency (Hz)'); end
-    if mod(a, 2) == 1, ylabel(ax, 'log_{10} power (\muV^2/Hz)'); end
-    if a == 4, legend(ax, hLine, {'WT', 'Het'}, 'Location', 'northeast', 'Box', 'off'); end
-    if a == 1, panelLetter(fig, ax, 'a'); end
-    axA(a) = ax;                                        %#ok<SAGROW> % kept for the single-panel export
-end
-
-% (b) forest plot of the genotype effect on band power (all channels)
-ax = nexttile(tl, 5); hold(ax, 'on');             % row 3, left
-% 2026-12-19 meeting: same style as Fig. 2b -- bands on the x axis (delta
-% left), estimate on the y axis, larger stars clear of the intervals.
-xPos = 1:nBands;
-errorbar(ax, xPos, resB.estimate_Het_minus_WT, resB.estimate_Het_minus_WT - resB.CI_low, resB.CI_high - resB.estimate_Het_minus_WT, ...
-    'o', 'Color', colHet, 'MarkerFaceColor', colHet, 'LineWidth', 1.2, 'CapSize', 3);
-yline(ax, 0, 'k:');
-yRangeB = [min(resB.CI_low) max(resB.CI_high)]; ySpanB = max(yRangeB(2), 0) - yRangeB(1);
-for b = 1:nBands
-    if resB.q_FDR(b) < 0.001, star = '***'; elseif resB.q_FDR(b) < 0.01, star = '**'; elseif resB.q_FDR(b) < 0.05, star = '*'; else, star = ''; end
-    text(ax, xPos(b), resB.CI_high(b) + 0.06 * ySpanB, star, 'FontSize', 11, ...
-        'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'Tag', 'star');
-end
-set(ax, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.5 nBands+0.5], ...
-    'YLim', [yRangeB(1) - 0.08 * ySpanB, max(yRangeB(2), 0) + 0.30 * ySpanB]);
-ylabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Band power, all channels');
-panelLetter(fig, ax, 'b');
-axB = ax;
-
-% (c) band x channel map of the t statistic
-ax = nexttile(tl, 6);                             % row 3, right
-imagesc(ax, tMapA'); axis(ax, 'ij');         % bands on x (delta left), areas on y (PFC top), as Fig. 2c
-% Blue-to-yellow colormap (parula), as for the other heatmaps of the article
-% after the 2026-11-22 revision; symmetric limits keep t = 0 mid-scale.
-colormap(ax, parula(256));
-cl = max(abs(tMapA(:))); clim(ax, [-cl cl]); cb = colorbar(ax); cb.Label.String = 't (Het vs WT)';
-set(ax, 'YTick', 1:4, 'YTickLabel', areaNames, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'TickLength', [0 0]);
-hold(ax, 'on');
-for b = 1:nBands, for a = 1:4
-    % white star on the dark (blue) end of the colormap, black elsewhere
-    if (tMapA(b, a) + cl) / (2 * cl) < 0.35, stCol = 'w'; else, stCol = 'k'; end
-    if qMapA(b, a) < 0.05, text(ax, b, a + 0.12, '*', 'HorizontalAlignment', 'center', 'FontSize', 12, 'FontWeight', 'bold', 'Color', stCol, 'Tag', 'star'); end
-end, end
-title(ax, 'Genotype effect per area (* q_{FDR} < 0.05)');
-panelLetter(fig, ax, 'c');
-axC = ax;
-
-% (d, e) slope and 55 Hz level per area as scatter + box plots, the same style
-% as Fig. 3e, f (user's choice, 2026-12-05, replacing the Neuron-style bars):
-% for each genotype the box spans the 25th-75th percentile of the animal
-% means, the line inside it is the median, the whiskers reach the most
-% extreme animal within 1.5 x IQR of the box (Tukey; 2026-12-05, replacing
-% 5th-95th percentiles, which n = 5-13 animals cannot estimate),
-% and every animal is a dot; WT blue, Het magenta.  Stars
-% give the FDR-corrected LMEM result (* < 0.05, ** < 0.01, *** < 0.001).
-% The statistics are unchanged: the LMEM on sessions above.
-rng(1);                                         % reproducible horizontal jitter
-measureNames = {'slope', 'level55'};
-for m = 1:2
-    ax = nexttile(tl, 6 + m); hold(ax, 'on');                    % row 4: tiles 7 and 8
-    if m == 1, vals = apSlopeArea; ttl = '1/f slope (30-100 Hz)'; else, vals = apLevel55Area; ttl = '1/f level at 55 Hz'; end
-    % animal means of every area, used for the dots and for the axis range
-    amAll = nan(nAnimals, 4);
-    for a = 1:4, amAll(:, a) = accumarray(animalIdx, vals(:, a), [nAnimals 1], @mean); end
-    yR = max(amAll(:)) - min(amAll(:));
-    for a = 1:4
-        for g = 1:2
-            xc = a + (g - 1.5) * 0.36;
-            v = amAll(animalGeno == genoNames{g}, a);
-            % Tukey box plot: quartiles, median, and whiskers to the most extreme
-            % animal within 1.5 x IQR of the box (Krzywinski & Altman 2014)
-            qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
-            pc = [min(v(v >= qs(1) - 1.5*iq)), qs, max(v(v <= qs(3) + 1.5*iq))];
-            col = genoColors(g, :); boxW = 0.26;
-            % whiskers (Tukey, 1.5 x IQR) with short caps
-            plot(ax, [xc xc], [pc(1) pc(2)], '-', 'Color', col, 'LineWidth', 0.8);
-            plot(ax, [xc xc], [pc(4) pc(5)], '-', 'Color', col, 'LineWidth', 0.8);
-            plot(ax, xc + boxW/4*[-1 1], [pc(1) pc(1)], '-', 'Color', col, 'LineWidth', 0.8);
-            plot(ax, xc + boxW/4*[-1 1], [pc(5) pc(5)], '-', 'Color', col, 'LineWidth', 0.8);
-            % box (25th-75th percentile) and median
-            patch(ax, xc + boxW/2*[-1 1 1 -1], [pc(2) pc(2) pc(4) pc(4)], col, ...
-                'FaceAlpha', 0.15, 'EdgeColor', col, 'LineWidth', 0.8);
-            plot(ax, xc + boxW/2*[-1 1], [pc(3) pc(3)], '-', 'Color', col, 'LineWidth', 1.6);
-            % one dot per animal, same opacity for every dot
-            scatter(ax, xc + (rand(numel(v),1)-0.5)*boxW*0.8, v, 10, col, 'filled', 'MarkerFaceAlpha', 0.6);
-        end
-        rowD = strcmp(resD.area, areaNames{a}) & strcmp(resD.measure, measureNames{m});
-        q = resD.q_FDR(rowD);
-        if q < 0.05
-            if q < 0.001, st = '***'; elseif q < 0.01, st = '**'; else, st = '*'; end
-            text(ax, a, max(amAll(:, a)) + 0.05*yR, st, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', 9);
-        end
-    end
-    ylim(ax, [min(amAll(:)) - 0.06*yR, max(amAll(:)) + 0.18*yR]);  % room for the stars
-    yline(ax, 0, ':', 'Color', [0.6 0.6 0.6]);
-    hL = [plot(ax, nan, nan, 's', 'Color', colWT, 'MarkerFaceColor', colWT, 'MarkerSize', 5), ...
-          plot(ax, nan, nan, 's', 'Color', colHet, 'MarkerFaceColor', colHet, 'MarkerSize', 5)];
-    legend(ax, hL, {'WT', 'Het'}, 'Location', 'eastoutside', 'Box', 'off', 'FontSize', 7);
-    set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'XLim', [0.4 4.6], 'TickDir', 'out', 'Box', 'off'); title(ax, ttl);
-    if m == 1, ylabel(ax, 'slope (log-log)'); else, ylabel(ax, 'level (log_{10} \muV^2/Hz)'); end
-    panelLetter(fig, ax, char('c' + m));
-    axDE(m) = ax;                                       %#ok<SAGROW>
-end
-
-% ---- 8. Export -----------------------------------------------------------
-% Match the paper to the figure, otherwise -dpdf falls back to A4 and the
-% artwork sits inside a wide band of white that \includegraphics then scales
-% along with it (see the same fix in Fig3_ERSP_ITC.m).
-% Never overwrite earlier figures: the whole-figure files and the single
-% panels are first moved to Figures/FigS1/archive/<timestamp>/.
-panelDir = fullfile(dirFigures, 'FigS1');
-if ~exist(panelDir, 'dir'), mkdir(panelDir); end
-oldFiles = [dir(fullfile(dirFigures, 'Fig5_basal_PSD.*')); dir(fullfile(panelDir, 'FigS1*.png')); dir(fullfile(panelDir, 'FigS1*.svg'))];
-if ~isempty(oldFiles)
-    archiveDir = fullfile(panelDir, 'archive', char(datetime('now', 'Format', 'yyyyMMdd_HHmmss')));
-    mkdir(archiveDir);
-    for k = 1:numel(oldFiles), movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir); end
-    fprintf('%d earlier files moved to %s\n', numel(oldFiles), archiveDir);
-end
-figPos = get(fig, 'Position');
-set(fig, 'PaperUnits', 'centimeters', 'PaperSize', figPos(3:4), ...
-         'PaperPosition', [0 0 figPos(3:4)]);
-print(fig, fullfile(dirFigures, 'Fig5_basal_PSD.png'), '-dpng', sprintf('-r%d', figDPI));
-print(fig, fullfile(dirFigures, 'Fig5_basal_PSD.svg'), '-dsvg');
-print(fig, fullfile(dirFigures, 'Fig5_basal_PSD.pdf'), '-dpdf');   % vector PDF for the LaTeX manuscript
-fprintf('Figure 5 saved to %s\n', dirFigures);
-
-% Every subplot on its own, as SVG and PNG.  2026-12-19: the same cell sizes,
-% margins and text rules as Fig. 2 (Fig5pre_prestim_basal_PSD.m), so the two
-% resting-state figures look alike; the 1/f panels d and e are no longer
-% exported (1/f removed from the article on 2026-12-19).
-% {axes, file name, cell [width height] cm, margins [left bottom right top] cm, keep y label, keep legend}
-cellA = [4.575 3.4]; marginA = [0.95 0.75 0.30 0.40];
-panelList = {axA(1), 'FigS1a1', cellA, marginA, true,  false; ...
-             axA(2), 'FigS1a2', cellA, marginA, false, false; ...
-             axA(3), 'FigS1a3', cellA, marginA, false, false; ...
-             axA(4), 'FigS1a4', cellA, marginA, false, true; ...     % genotype key on the VC panel
-             axB,    'FigS1b',  [8.00 4.6], [1.30 1.05 0.15 0.45], true,  false; ...
-             axC,    'FigS1c',  [8.00 4.6], [0.85 1.05 1.05 0.45], false, false};
-for k = 1:size(panelList, 1)
-    ax = panelList{k, 1}; cellCm = panelList{k, 3}; mg = panelList{k, 4};
-    objs = ax;
-    if ~isempty(ax.Colorbar), objs = [objs ax.Colorbar]; end %#ok<AGROW>
-    if ~isempty(ax.Legend) && panelList{k, 6}, objs = [objs ax.Legend]; end %#ok<AGROW>
-    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 cellCm]);
-    if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
-    copyobj(objs, f2);
-    ax2 = findobj(f2, 'Type', 'axes');
-    set(ax2, 'FontName', 'Arial', 'FontSize', 7, 'TitleFontSizeMultiplier', 1, 'LabelFontSizeMultiplier', 1);
-    set(ax2, 'LineWidth', 0.5, 'TickDir', 'out', 'TickLength', [0.02 0.02]);
-    hasWidth = findobj(ax2, '-property', 'LineWidth');
-    hasWidth(hasWidth == ax2) = [];
-    for h = 1:numel(hasWidth), hasWidth(h).LineWidth = 0.75 * hasWidth(h).LineWidth; end
-    txt = findobj(ax2, 'Type', 'text');
-    for t = 1:numel(txt)    % stars keep their larger size
-        txt(t).FontName = 'Arial';
-        if ~strcmp(txt(t).Tag, 'star'), txt(t).FontSize = min(txt(t).FontSize, 7); end
-    end
-    if startsWith(panelList{k, 2}, 'FigS1a')
-        xlabel(ax2, 'Frequency (Hz)'); ylabel(ax2, 'log_{10} power (\muV^2/Hz)');
-    end
-    if ~panelList{k, 5}, ylabel(ax2, ''); end
-    if strcmp(panelList{k, 2}, 'FigS1b')
-        title(ax2, 'All channels'); ylabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
-        set(ax2, 'XTickLabelRotation', 0);
-    end
-    if strcmp(panelList{k, 2}, 'FigS1c')
-        title(ax2, 'Per area'); set(ax2, 'XTickLabelRotation', 0);
-        ax2.Colorbar.Label.String = 't value';
-    end
-    set(ax2, 'Units', 'centimeters', 'Position', [mg(1) mg(2) cellCm(1)-mg(1)-mg(3) cellCm(2)-mg(2)-mg(4)]);
-    lg = findobj(f2, 'Type', 'legend');
-    set(lg, 'FontName', 'Arial', 'FontSize', 7, 'ItemTokenSize', [12 8]);
-    cb2 = findobj(f2, 'Type', 'colorbar');
-    if ~isempty(cb2)
-        set(cb2, 'FontName', 'Arial', 'FontSize', 7, 'LineWidth', 0.5, 'Units', 'centimeters', ...
-            'Position', [cellCm(1)-mg(3)+0.12, mg(2), 0.18, cellCm(2)-mg(2)-mg(4)]);
-    end
-    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', cellCm, 'PaperPosition', [0 0 cellCm]);
-    print(f2, fullfile(panelDir, [panelList{k, 2} '.png']), '-dpng', sprintf('-r%d', figDPI));
-    print(f2, fullfile(panelDir, [panelList{k, 2} '.svg']), '-dsvg');
-    close(f2);
-end
-fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDir);
-
-% ---- helper --------------------------------------------------------------
-function panelLetter(fig, ax, letter)
-% Place a bold panel letter just above and left of an axis.
-%
-% Axis-normalised placement (the old text(ax, -0.25, 1.08, ...)) breaks as
-% soon as the layout changes: for the full-width panels b-e, x = -0.32 falls
-% outside the figure and the letter was simply not drawn.  Anchoring to the
-% axis position in figure coordinates keeps every letter a fixed distance
-% from its panel whatever the tile geometry does.
-drawnow;
-pos = get(ax, 'Position');
-% Sit the letter above the axis and slightly left of it.  Clamping at 0.005
-% rather than 0 keeps a right-column letter from being pushed so far left
-% that it lands on the neighbouring panel.
-annotation(fig, 'textbox', ...
-    [max(pos(1) - 0.055, 0.005), min(pos(2) + pos(4) + 0.012, 0.975), 0.04, 0.02], ...
-    'String', letter, 'FontWeight', 'bold', 'FontSize', 11, ...
-    'EdgeColor', 'none', 'HorizontalAlignment', 'left', ...
-    'VerticalAlignment', 'middle');
-end
-
-function s = qLabel(q)
-% q value label for the dot plots; '0.000' carried no information.
-if q < 0.001, s = 'q<0.001'; else, s = sprintf('q=%.2g', q); end
-end
+save(fullfile(dirDerived, 'plotdata_FigS1.mat'), 'faxis', 'logPSD_display', 'animalIdx', 'nAnimals', ...
+    'animalGeno', 'resB', 'tMapA', 'qMapA');
+fprintf('\nStatistics written to Results/; now run Fig5_basal_PSD_plot.m to draw Fig. S1.\n');
