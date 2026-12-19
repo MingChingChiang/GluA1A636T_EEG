@@ -258,27 +258,41 @@ for d = 1:2
             hLine(g) = plot(ax, tERPms(tIn), m(tIn), 'Color', genoColors(g,:), 'LineWidth', 1.1);
             yMin = min(yMin, min(m(tIn) - se(tIn))); yMax = max(yMax, max(m(tIn) + se(tIn)));
         end
-        xline(ax, 0, 'k:'); yline(ax, 0, 'k:');
-        if strcmp(dataset, 'VEP'), xline(ax, 500, 'k:'); end     % LED off
+        % 2026-12-19 meeting: stimulus on and off.  Dotted lines at onset and
+        % offset, and a black bar along the top of the axes for the time the
+        % stimulus is on (white-noise burst 100 ms, LED 500 ms).
+        if strcmp(dataset, 'AEP'), stimDur = stimDurAEP; else, stimDur = stimDurVEP; end
+        xline(ax, 0, 'k:'); xline(ax, stimDur, 'k:'); yline(ax, 0, 'k:');
         yr = yMax - yMin;
         yl = [yMin - 0.18*yr, yMax + 0.15*yr];
         set(ax, 'XLim', plotWin{d}, 'YLim', yl, 'Layer', 'top');
-        % black bar = time points with a significant genotype effect (q < 0.05)
+        % stimulus bar just above the axes (outside the data area)
+        plot(ax, [0 stimDur], (yl(2) + 0.04*diff(yl)) * [1 1], 'k-', 'LineWidth', 3, 'Clipping', 'off', 'Tag', 'stimBar');
+        % Significant genotype effect (time-resolved LMEM, q < 0.05): one
+        % thick black bar per run of significant time points, always in the
+        % same row just above the x axis (option A of 2026-12-19).
         sig = qTime(a, :) < 0.05;
         if any(sig)
-            yBar = yMin - 0.1*yr;
-            plot(ax, tTest(sig), yBar * ones(1, sum(sig)), 's', 'MarkerSize', 2.2, 'MarkerFaceColor', 'k', 'MarkerEdgeColor', 'k');
+            yBar = yMin - 0.1*yr; dtT = median(diff(tTest));
+            runEdges = diff([0 sig 0]); runOn = find(runEdges == 1); runOff = find(runEdges == -1) - 1;
+            for r = 1:numel(runOn)
+                plot(ax, [tTest(runOn(r)) - dtT/2, tTest(runOff(r)) + dtT/2], yBar * [1 1], 'k-', ...
+                    'LineWidth', 2.5, 'Tag', 'sigBar');
+            end
         end
-        title(ax, sprintf('%s %s', dataset, areaNames{a}));
+        % title above the stimulus bar and the window labels
+        title(ax, sprintf('%s %s', dataset, areaNames{a}), 'VerticalAlignment', 'bottom');
+        ax.Title.Units = 'data'; ax.Title.Position(2) = yl(2) + 0.20*diff(yl);
         xlabel(ax, 'Time (ms)'); ylabel(ax, 'Amplitude (\muV)');
         text(ax, -0.28, 1.1, sprintf('%s%d', char('a' + 2*(d-1)), a), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 10, 'Tag', 'panelLetter');
         axWave(d, a) = ax;                   %#ok<SAGROW> % kept for the single-panel export
-        if a == 1
-            % Label the measurement windows above the shading.
+        if a <= 2
+            % Label the measurement windows ABOVE the axes of the top row
+            % (2026-12-19 meeting), centred on their shading.
             for w = 1:size(WS.lims, 1)
-                text(ax, mean(WS.lims(w, :)), yl(2), strrep(WS.names{w}, 'Mean', ''), ...
-                    'HorizontalAlignment', 'center', 'VerticalAlignment', 'top', ...
-                    'FontSize', 6, 'Color', [0.35 0.35 0.45]);
+                text(ax, mean(WS.lims(w, :)), yl(2) + 0.08*diff(yl), strrep(WS.names{w}, 'Mean', ''), ...
+                    'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
+                    'FontSize', 7, 'Color', [0.30 0.30 0.40], 'Clipping', 'off');
             end
         end
         if a == 4, legend(ax, hLine, {'WT', 'Het'}, 'Location', 'northeast', 'Box', 'off', 'FontSize', 6.5); end
@@ -290,30 +304,40 @@ for d = 1:2
     WS = winStore.(dataset);
     axW = nexttile(tl, forestTile(d), [2 2]); hold(axW, 'on');
     axWin(d) = axW;                      %#ok<SAGROW> % kept so step 7 can add the stars
-    colA = [0.20 0.20 0.20; 0.35 0.55 0.35; 0.75 0.55 0.15; 0.75 0.30 0.30];
-    nWrow = 4 * size(WS.lims, 1);
-    yPos = nWrow:-1:1; i = 0;
-    for w = 1:size(WS.lims, 1)
+    % 2026-12-19 meeting: no colour code for the areas.  The area that
+    % receives the stimulus (AC for sound, VC for light) is drawn black and
+    % its name in bold; the other areas are grey.  Window blocks are
+    % separated by a wider gap (gapW rows) and named above each block.
+    recvArea = struct('AEP', 'AC', 'VEP', 'VC');
+    nW = size(WS.lims, 1); gapW = 1.6;
+    % rows top to bottom: 4 areas per window, one unit apart, plus an extra
+    % gap of gapW rows between windows
+    yPos = (4*nW + gapW*(nW-1)) - (0:4*nW-1) - gapW * floor((0:4*nW-1) / 4);
+    i = 0; tickLab = cell(1, 4 * nW);
+    for w = 1:nW
         for a = 1:4
             i = i + 1;
+            if strcmp(areaNames{a}, recvArea.(dataset)), cA = [0 0 0]; tickLab{i} = ['\bf' areaNames{a}];
+            else, cA = [0.60 0.60 0.60]; tickLab{i} = areaNames{a}; end
             errorbar(axW, WS.est(a, w), yPos(i), WS.est(a, w) - WS.lo(a, w), WS.hi(a, w) - WS.est(a, w), ...
-                'horizontal', 'o', 'Color', colA(a,:), 'MarkerFaceColor', colA(a,:), ...
+                'horizontal', 'o', 'Color', cA, 'MarkerFaceColor', cA, ...
                 'MarkerSize', 3.5, 'LineWidth', 0.9, 'CapSize', 2);
             % Significance stars are added in step 7, once the correction
             % has been applied across both modalities together.
         end
     end
     xline(axW, 0, 'k:');
-    for w = 2:size(WS.lims, 1), yline(axW, nWrow - (w-1)*4 + 0.5, 'Color', [0.8 0.8 0.8]); end
-    for w = 1:size(WS.lims, 1)
-        text(axW, max(xlim(axW)), nWrow - (w-1)*4 - 1.5, [strrep(WS.names{w}, 'Mean', '') ' window '], ...
-            'FontWeight', 'bold', 'FontSize', 7, 'HorizontalAlignment', 'right');
+    xlW = xlim(axW);
+    for w = 1:nW
+        text(axW, xlW(1), yPos((w-1)*4 + 1) + 0.75, strrep(WS.names{w}, 'Mean', ''), ...
+            'FontWeight', 'bold', 'FontSize', 7, 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom');
     end
-    set(axW, 'YTick', fliplr(yPos), 'YTickLabel', repmat(fliplr(areaNames), 1, size(WS.lims,1)), ...
-        'YLim', [0.5 nWrow+0.5], 'FontSize', 7);
+    [ySorted, ord] = sort(yPos);
+    set(axW, 'YTick', ySorted, 'YTickLabel', tickLab(ord), 'TickLabelInterpreter', 'tex', ...
+        'YLim', [0.4, max(yPos) + 1.3], 'FontSize', 7);
     xlabel(axW, 'Het - WT mean potential (\muV, 95% CI)', 'FontSize', 7);
     text(axW, -0.06, 1.04, char('b' + 2*(d-1)), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
-    title(axW, 'primary measure: fixed-window mean', 'FontWeight', 'normal', 'FontSize', 7.5);
+
 
 end
 
@@ -348,13 +372,17 @@ for i = 1:m, k = kSec(i,:); winStore.(datasets{k(1)}).adjP(k(2),k(3)) = tmp(i); 
 for d = 1:2
     WS = winStore.(datasets{d});
     axW = axWin(d); hold(axW, 'on');
-    nWrow = 4 * numel(WS.names); yPos = nWrow:-1:1; i = 0;
+    nW = numel(WS.names); gapW = 1.6;
+    % rows top to bottom: 4 areas per window, one unit apart, plus an extra
+    % gap of gapW rows between windows
+    yPos = (4*nW + gapW*(nW-1)) - (0:4*nW-1) - gapW * floor((0:4*nW-1) / 4);
+    i = 0;
     for w = 1:numel(WS.names)
         for a = 1:4
             i = i + 1;
             if WS.adjP(a,w) < 0.001, st = '***'; elseif WS.adjP(a,w) < 0.01, st = '**'; elseif WS.adjP(a,w) < 0.05, st = '*'; else, st = ''; end
             if ~isempty(st)
-                text(axW, WS.hi(a,w), yPos(i), ['  ' st], 'FontSize', 8, 'VerticalAlignment', 'middle');
+                text(axW, WS.hi(a,w), yPos(i), ['  ' st], 'FontSize', 11, 'VerticalAlignment', 'middle', 'Tag', 'star');
             end
         end
     end
@@ -470,11 +498,11 @@ fprintf('Figure 2 saved to %s\n', dirFigures);
 % copy because they are added in Inkscape.  Old panels are never overwritten:
 % they are first moved to Figures/Fig3/archive/<timestamp>/.
 % {axes, file name, width x height in cm}
-panelList = {axWave(1,1), 'Fig3a1', [4.5 4]; axWave(1,2), 'Fig3a2', [4.5 4]; ...
-             axWave(1,3), 'Fig3a3', [4.5 4]; axWave(1,4), 'Fig3a4', [4.5 4]; ...
+panelList = {axWave(1,1), 'Fig3a1', [4.5 4.6]; axWave(1,2), 'Fig3a2', [4.5 4.6]; ...
+             axWave(1,3), 'Fig3a3', [4.5 4.6]; axWave(1,4), 'Fig3a4', [4.5 4.6]; ...
              axWin(1),    'Fig3b',  [6 8.5];   ...
-             axWave(2,1), 'Fig3c1', [4.5 4]; axWave(2,2), 'Fig3c2', [4.5 4]; ...
-             axWave(2,3), 'Fig3c3', [4.5 4]; axWave(2,4), 'Fig3c4', [4.5 4]; ...
+             axWave(2,1), 'Fig3c1', [4.5 4.6]; axWave(2,2), 'Fig3c2', [4.5 4.6]; ...
+             axWave(2,3), 'Fig3c3', [4.5 4.6]; axWave(2,4), 'Fig3c4', [4.5 4.6]; ...
              axWin(2),    'Fig3d',  [6 8.5];   ...
              axE(1),      'Fig3e',  [9 5.5]; axE(2), 'Fig3f', [9 5.5]};
 for k = 1:size(panelList, 1)
@@ -488,8 +516,14 @@ for k = 1:size(panelList, 1)
     delete(findobj(ax2, 'Tag', 'panelLetter'));
     % one font size for every stand-alone panel (the composite used larger
     % type for the waveforms), so the panels match when placed side by side
-    set(ax2, 'FontSize', 7, 'TitleFontSizeMultiplier', 1.1);
-    set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
+    set(ax2, 'FontSize', 8, 'TitleFontSizeMultiplier', 1.1);   % 2026-12-19: larger axis text
+    if startsWith(panelList{k, 2}, 'Fig3a') || startsWith(panelList{k, 2}, 'Fig3c')
+        % waveforms: fixed plot box with room above it for the stimulus bar,
+        % the window labels and the title (2026-12-19)
+        set(ax2, 'Units', 'centimeters', 'Position', [1.25 1.0 sizeCm(1)-1.45 sizeCm(2)-2.1]);
+    else
+        set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
+    end
     set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
     print(f2, fullfile(panelDir, [panelList{k, 2} '.png']), '-dpng', sprintf('-r%d', figDPI));
     print(f2, fullfile(panelDir, [panelList{k, 2} '.svg']), '-dsvg');
@@ -510,13 +544,16 @@ rng(1);                                         % reproducible horizontal jitter
 boxW = 0.26;                                    % box width (x units)
 for d = 1:2
     ds = datasets{d}; WS = winStore.(ds);
-    sizeCm = [9 5.5];
+    % width follows the number of windows (AEP 2, VEP 3) so the area names fit
+    if d == 1, sizeCm = [7.4 5.5]; else, sizeCm = [10.8 5.5]; end
     f3 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
     if ~isMATLABReleaseOlderThan('R2025a'), theme(f3, 'light'); end
     ax = axes(f3); hold(ax, 'on');
-    xPos = 0; xtP = []; xtL = {}; winX = []; winTxt = {};
+    xPos = 0; xtP = []; xtL = {}; winX = []; winTxt = {}; sepX = [];
     allVals = [];
+    gapX = 0.9;                                  % extra space between window blocks (2026-12-19)
     for w = 1:numel(WS.names)
+        if w > 1, sepX(end+1) = xPos + 0.5 + gapX/2; xPos = xPos + gapX; end %#ok<SAGROW>
         for a = 1:4
             xPos = xPos + 1;
             am = accumarray(WS.animalIdx, WS.winMean(:, a, w), [WS.nAnimals 1], @mean);
@@ -543,22 +580,27 @@ for d = 1:2
             end
             if WS.adjP(a,w) < 0.05
                 if WS.adjP(a,w) < 0.001, st = '***'; elseif WS.adjP(a,w) < 0.01, st = '**'; else, st = '*'; end
-                text(ax, xPos, max(am) + 0.07*range(am), st, 'HorizontalAlignment', 'center', 'FontSize', 8);
+                text(ax, xPos, max(am) + 0.05*range(am), st, 'HorizontalAlignment', 'center', ...
+                    'VerticalAlignment', 'bottom', 'FontSize', 11);
             end
-            xtP(end+1) = xPos; xtL{end+1} = areaNames{a}; %#ok<SAGROW>
+            xtP(end+1) = xPos; %#ok<SAGROW>
+            if strcmp(areaNames{a}, sensoryArea.(ds)), xtL{end+1} = ['\bf' areaNames{a}]; else, xtL{end+1} = areaNames{a}; end %#ok<SAGROW>
         end
-        winX(end+1) = xPos - 1.5; winTxt{end+1} = sprintf('%s %s', ds, strrep(WS.names{w}, 'Mean', '')); %#ok<SAGROW>
-        if w < numel(WS.names), xline(ax, xPos + 0.5, 'Color', [0.85 0.85 0.85]); end
+        winX(end+1) = xPos - 1.5; winTxt{end+1} = strrep(WS.names{w}, 'Mean', ''); %#ok<SAGROW>
     end
+    for k = 1:numel(sepX), xline(ax, sepX(k), 'Color', [0.85 0.85 0.85]); end
     yline(ax, 0, ':', 'Color', [0.6 0.6 0.6]);
-    yl = [min(allVals) max(allVals)] + [-0.05 0.12] * range(allVals);
+    yl = [min(allVals) max(allVals)] + [-0.05 0.18] * range(allVals);
+    % window names above their block (as in panels a-d); the box-plot key
+    % (box = 25-75 %, line = median, whiskers = 1.5 x IQR) is in the legend
     for k = 1:numel(winX)
-        text(ax, winX(k), yl(1) - 0.10*diff(yl), winTxt{k}, 'HorizontalAlignment', 'center', 'FontSize', 6.5, 'FontWeight', 'bold');
+        text(ax, winX(k), yl(2), winTxt{k}, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
+            'FontSize', 8, 'FontWeight', 'bold', 'Clipping', 'off');
     end
-    ylim(ax, [yl(1) - 0.16*diff(yl), yl(2)]);
-    set(ax, 'XTick', xtP, 'XTickLabel', xtL, 'XLim', [0.4 xPos+0.6], 'FontSize', 7, 'TickDir', 'out', 'Box', 'off', 'XTickLabelRotation', 0);
-    ylabel(ax, 'mean potential (\muV)');
-    title(ax, sprintf('%s: box = 25-75%%, line = median, whiskers = 1.5 x IQR', ds), 'FontSize', 7.5);
+    ylim(ax, yl);
+    set(ax, 'XTick', xtP, 'XTickLabel', xtL, 'XLim', [0.4 xPos+0.6], 'FontSize', 8, 'TickDir', 'out', 'Box', 'off', ...
+        'XTickLabelRotation', 0, 'TickLabelInterpreter', 'tex');
+    ylabel(ax, 'Mean potential (\muV)');
     set(ax, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
     set(f3, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
     nm = sprintf('Fig3%s_box', char('e' + d - 1));
@@ -567,3 +609,4 @@ for d = 1:2
     close(f3);
 end
 fprintf('Box-plot versions of e and f saved to %s\n', panelDir);
+

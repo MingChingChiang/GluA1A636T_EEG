@@ -152,15 +152,19 @@ for d = 1:2
         end
         sigMask = false(size(tObs)); trendMask = sigMask; clusterRows = table();
         tWin = tfT(tSel);
+        trendLab = zeros(0, 3);     % t, f, p of each 0.05 <= p < 0.10 cluster, written next to its outline
         for c = 1:numel(clusters)
             pClu = mean(nullMax >= abs(masses(c)));
             if pClu < 0.05, sigMask(clusters{c}) = true; elseif pClu < 0.10, trendMask(clusters{c}) = true; end
             [fi, ti] = ind2sub(size(tObs), clusters{c});
+            if pClu >= 0.05 && pClu < 0.10
+                trendLab(end+1, :) = [mean(tWin(ti)), max(tfF(fi)), pClu]; %#ok<AGROW>
+            end
             clusterRows = [clusterRows; table(string(dataset), string(mNames{m}), masses(c), pClu, min(tfF(fi)), max(tfF(fi)), ...
                 min(tWin(ti)), max(tWin(ti)), numel(fi), 'VariableNames', ...
                 {'dataset','measure','mass','p_cluster','f_min','f_max','t_min','t_max','nPixels'})]; %#ok<AGROW>
         end
-        mapStore{d, m} = struct('diff', diffMap, 'mask', sigMask, 'trend', trendMask, 't', tWin, 'f', tfF, 'clusters', clusterRows);
+        mapStore{d, m} = struct('diff', diffMap, 'mask', sigMask, 'trend', trendMask, 't', tWin, 'f', tfF, 'clusters', clusterRows, 'trendLab', trendLab);
         fprintf('%s %s map: %d clusters, %d with p < 0.05\n', dataset, mNames{m}, ...
             numel(clusters), sum(clusterRows.p_cluster < 0.05));
     end
@@ -312,13 +316,24 @@ for m = 1:2
         ax = nexttile(tl, (r0 - 1) * 2 + d, [4 1]);
         imagesc(ax, S.t, S.f, S.diff); axis(ax, 'xy');
         colormap(ax, cmDiff); clim(ax, mapCLim{m}); hold(ax, 'on');
-        if any(S.mask(:))
-            contour(ax, S.t, S.f, double(S.mask), [0.5 0.5], 'k-', 'LineWidth', 0.9);
+        % 2026-12-19 meeting: one fixed outline style in every power and
+        % phase-locking map (solid black, 0.8 pt).  Clusters with p < 0.05 and
+        % clusters with 0.05 <= p < 0.10 share the style; the latter carry
+        % their cluster p value as text, so no line style has to be decoded.
+        if any(S.mask(:) | S.trend(:))
+            contour(ax, S.t, S.f, double(S.mask | S.trend), [0.5 0.5], 'k-', 'LineWidth', 0.8);
         end
-        if any(S.trend(:))
-            contour(ax, S.t, S.f, double(S.trend), [0.5 0.5], 'k--', 'LineWidth', 0.7);
+        for c = 1:size(S.trendLab, 1)
+            text(ax, S.trendLab(c, 1), min(S.trendLab(c, 2), 94), sprintf('p = %.3f', S.trendLab(c, 3)), ...
+                'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', 6);
         end
-        xline(ax, 0, 'k:'); if d == 2, xline(ax, 500, 'k:'); end
+        % Stimulus on and off: dotted lines at onset and offset, and a black
+        % bar above the map for the time the stimulus is on (white-noise
+        % burst 100 ms, LED 500 ms).
+        if d == 1, stimDur = stimDurAEP; else, stimDur = stimDurVEP; end
+        xline(ax, 0, 'k:'); xline(ax, stimDur, 'k:');
+        ylim(ax, [min(S.f) 100]);
+        plot(ax, [0 stimDur], [103 103], 'k-', 'LineWidth', 3, 'Clipping', 'off');
         panelList(end+1, :) = {ax, sprintf('Fig4%s%d', letters{m, 1}, d), mapLabel{m}, [8.5 6.5], {}, 'Frequency (Hz)'}; %#ok<SAGROW>
         set(ax, 'FontSize', 7, 'TickDir', 'out', 'YTick', 0:20:100);
         xlabel(ax, 'Time (ms)', 'FontSize', 7);
@@ -331,23 +346,27 @@ for m = 1:2
         else
             title(ax, mapTitle{m}, 'FontSize', 7.5, 'FontWeight', 'normal');
         end
+        % lift the title so the stimulus bar fits between it and the map
+        ax.Title.VerticalAlignment = 'bottom'; ax.Title.Units = 'data'; ax.Title.Position(2) = 106;
         if d == 1
             text(ax, -0.22, 1.09, letters{m, 1}, 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
         end
 
         % band x area LMEM t map, delta at the bottom
         ax = nexttile(tl, (r0 + 4 - 1) * 2 + d, [3 1]);
-        imagesc(ax, tSummary(:, :, m, d)); axis(ax, 'xy');
-        panelList(end+1, :) = {ax, sprintf('Fig4%s%d', letters{m, 2}, d), 't (Het vs WT)', [8.5 6.5], bandLabels, ''}; %#ok<SAGROW>
+        % 2026-12-19 meeting: frequency bands on the x axis (delta left),
+        % areas on the y axis (PFC top), as in Fig. 2c.
+        imagesc(ax, tSummary(:, :, m, d)'); axis(ax, 'ij');
+        panelList(end+1, :) = {ax, sprintf('Fig4%s%d', letters{m, 2}, d), 't (Het vs WT)', [8.5 6.5], areaNames, ''}; %#ok<SAGROW>
         colormap(ax, cmDiff); clim(ax, [-5 5]); hold(ax, 'on');
         for b = 1:nBands, for a = 1:4
             if qSummary(b, a, m, d) < 0.05
-                text(ax, a, b - 0.12, '*', 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
-                    'FontSize', 10, 'FontWeight', 'bold');
+                text(ax, b, a + 0.12, '*', 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
+                    'FontSize', 12, 'FontWeight', 'bold');
             end
         end, end
-        set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'YTick', 1:nBands, 'YTickLabel', bandLabels, ...
-            'TickLength', [0 0], 'FontSize', 6.5);
+        set(ax, 'YTick', 1:4, 'YTickLabel', areaNames, 'XTick', 1:nBands, 'XTickLabel', bandTicks, ...
+            'XTickLabelRotation', 0, 'TickLength', [0 0], 'FontSize', 6.5);
         if d == 2, set(ax, 'YTickLabel', []); cb = colorbar(ax); cb.FontSize = 6; cb.Label.String = 't (Het vs WT)'; end
         if d == 1
             text(ax, -0.22, 1.10, letters{m, 2}, 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
@@ -408,6 +427,73 @@ for d = 1:2
     panelList(end+1, :) = {axF, ['Fig4' eLetters{d}], '', [8.5 6.5], {}, 'ITC (early window)'}; %#ok<SAGROW>
 end
 
+% ---- 5b. Quantification of the band x area summaries (2026-12-19) -------
+% The meeting asked for the numbers behind the heatmaps of panels b and d,
+% in every area: one box plot per area, frequency bands on the x axis, WT
+% and Het side by side, one dot per mouse (mean over that mouse's
+% sessions).  The stars repeat the q_FDR of the heatmap cell (LMEM on
+% sessions, see step 2), so the boxes and the heatmap tell the same story.
+% Files: Fig4g1-g4 ERSP auditory, Fig4h1-h4 ERSP visual, Fig4i1-i4 ITC
+% auditory, Fig4j1-j4 ITC visual (1-4 = PFC, SSC, AC, VC).  Areas share one
+% y range within a file group so they can be compared by eye.
+quantLetters = {'g', 'h'; 'i', 'j'};          % measure (ERSP, ITC) x dataset (AEP, VEP)
+quantFigs = gobjects(0); quantNames = {};
+for m = 1:2
+    for d = 1:2
+        F = featStore.(datasets{d});
+        if m == 1, vals = F.erspBand; yLab = 'Evoked power (dB)'; else, vals = F.itcBand; yLab = 'ITC'; end
+        [aList, ~, aIdx] = unique(F.info.animal, 'stable');
+        aGeno = strings(numel(aList), 1);
+        for k = 1:numel(aList), aGeno(k) = F.info.genotype{find(aIdx == k, 1)}; end
+        isHa = aGeno == "Het";
+        % animal means: animals x areas x bands
+        am = nan(numel(aList), 4, nBands);
+        for a = 1:4, for b = 1:nBands
+            am(:, a, b) = accumarray(aIdx, vals(:, a, b), [numel(aList) 1], @mean);
+        end, end
+        yr = [min(am(:)) max(am(:))]; yr = yr + [-0.05 0.15] * range(yr);
+        mName = ["ERSP", "ITC"];
+        for a = 1:4
+            fq = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 6.0 5.0]);
+            if ~isMATLABReleaseOlderThan('R2025a'), theme(fq, 'light'); end
+            axQ = axes(fq, 'Units', 'centimeters', 'Position', [1.3 1.3 4.5 3.1]); hold(axQ, 'on');
+            boxW = 0.30;
+            for b = 1:nBands
+                for g = 1:2
+                    if g == 1, v = am(~isHa, a, b); col = colWT; xc = b - 0.19;
+                    else,      v = am( isHa, a, b); col = colHet; xc = b + 0.19; end
+                    qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
+                    pc = [min(v(v >= qs(1) - 1.5 * iq)), qs, max(v(v <= qs(3) + 1.5 * iq))];
+                    plot(axQ, xc * [1 1], pc([1 2]), '-', 'Color', col, 'LineWidth', 0.6);
+                    plot(axQ, xc * [1 1], pc([4 5]), '-', 'Color', col, 'LineWidth', 0.6);
+                    patch(axQ, xc + boxW/2*[-1 1 1 -1], [pc(2) pc(2) pc(4) pc(4)], col, ...
+                        'FaceAlpha', 0.15, 'EdgeColor', col, 'LineWidth', 0.6);
+                    plot(axQ, xc + boxW/2*[-1 1], [pc(3) pc(3)], '-', 'Color', col, 'LineWidth', 1.2);
+                    scatter(axQ, xc + (rand(numel(v), 1) - 0.5) * boxW * 0.7, v, 6, col, 'filled', 'MarkerFaceAlpha', 0.7);
+                end
+                row = F.res.measure == mName(m) & F.res.area == areaNames{a} & F.res.band == bandNames{b};
+                qv = F.res.q_FDR(row);
+                if qv < 0.05
+                    if qv < 0.001, st = '***'; elseif qv < 0.01, st = '**'; else, st = '*'; end
+                    text(axQ, b, max(am(:, a, b)) + 0.04 * range(yr), st, 'HorizontalAlignment', 'center', ...
+                        'VerticalAlignment', 'bottom', 'FontSize', 10);
+                end
+            end
+            if m == 1, yline(axQ, 0, ':', 'Color', [0.6 0.6 0.6]); end
+            set(axQ, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.4 nBands + 0.6], 'YLim', yr, ...
+                'FontSize', 6.5, 'TickDir', 'out', 'XTickLabelRotation', 0);
+            box(axQ, 'off');
+            ylabel(axQ, yLab, 'FontSize', 7);
+            % the area that receives the stimulus (AC for sound, VC for light)
+            % is named in bold, the others in normal weight
+            if strcmp(areaNames{a}, primaryArea{d}), tw = 'bold'; else, tw = 'normal'; end
+            title(axQ, areaNames{a}, 'FontSize', 7.5, 'FontWeight', tw);
+            quantFigs(end+1) = fq; %#ok<SAGROW>
+            quantNames{end+1} = sprintf('Fig4%s%d', quantLetters{m, d}, a); %#ok<SAGROW>
+        end
+    end
+end
+
 % Cluster table for the outlines of panels a and c
 mapClusters = table();
 for d = 1:2, for m = 1:2, mapClusters = [mapClusters; mapStore{d, m}.clusters]; end, end %#ok<AGROW>
@@ -461,6 +547,13 @@ for k = 1:size(panelList, 1)
         panelList{k, 5}, panelList{k, 6}, figDPI);
 end
 fprintf('%d panels saved to %s\n', size(panelList, 1), panelDir);
+for k = 1:numel(quantFigs)
+    set(quantFigs(k), 'PaperUnits', 'centimeters', 'PaperSize', [6.0 5.0], 'PaperPosition', [0 0 6.0 5.0]);
+    print(quantFigs(k), fullfile(panelDir, [quantNames{k} '.png']), '-dpng', sprintf('-r%d', figDPI));
+    print(quantFigs(k), fullfile(panelDir, [quantNames{k} '.svg']), '-dsvg');
+    close(quantFigs(k));
+end
+fprintf('%d quantification panels saved to %s\n', numel(quantFigs), panelDir);
 
 % =========================================================================
 function [ersp, itc, tfT, tfF, info] = loadTF(tfSource, genotype, dataset, dirDerived)

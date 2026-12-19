@@ -378,7 +378,7 @@ for a = 1:4
     title(ax, areaNames{a});
     if a >= 3, xlabel(ax, 'Frequency (Hz)'); end
     if mod(a, 2) == 1, ylabel(ax, 'log_{10} power (\muV^2/Hz)'); end
-    if a == 1     % one genotype key, in the first data panel (reading starts top left)
+    if a == 4     % one genotype key, in the VC panel (2026-12-19 meeting: every WT/Het key sits on the VC panel)
         legend(ax, hLine, {sprintf('WT (n=%d)', sum(isWTanimal)), sprintf('Het (n=%d)', sum(isHetanimal))}, ...
             'Location', 'northeast', 'Box', 'off');
     end
@@ -387,31 +387,38 @@ for a = 1:4
 end
 
 ax = nexttile(tl, 5); hold(ax, 'on');
-yPos = 1:nBands;                      % delta at the bottom, as in panel c
-errorbar(ax, resB.estimate_Het_minus_WT, yPos, resB.estimate_Het_minus_WT - resB.CI_low, resB.CI_high - resB.estimate_Het_minus_WT, ...
-    'horizontal', 'o', 'Color', colHet, 'MarkerFaceColor', colHet, 'LineWidth', 1.2, 'CapSize', 3);
-xline(ax, 0, 'k:');
+% 2026-12-19 meeting: frequency bands on the x axis (delta left), the
+% Het - WT estimate on the y axis.  Stars sit above the upper CI end with a
+% clear gap (as the q values of panel e do), and the y range leaves room
+% for them.
+xPos = 1:nBands;
+errorbar(ax, xPos, resB.estimate_Het_minus_WT, resB.estimate_Het_minus_WT - resB.CI_low, resB.CI_high - resB.estimate_Het_minus_WT, ...
+    'o', 'Color', colHet, 'MarkerFaceColor', colHet, 'LineWidth', 1.2, 'CapSize', 3);
+yline(ax, 0, 'k:');
+yRangeB = [min(resB.CI_low) max(resB.CI_high)]; ySpanB = max(yRangeB(2), 0) - yRangeB(1);
 for b = 1:nBands
     if resB.q_FDR(b) < 0.001, star = '***'; elseif resB.q_FDR(b) < 0.01, star = '**'; elseif resB.q_FDR(b) < 0.05, star = '*'; else, star = ''; end
-    text(ax, resB.CI_high(b) + 0.01, yPos(b), star, 'FontSize', 9, 'VerticalAlignment', 'middle');
+    text(ax, xPos(b), resB.CI_high(b) + 0.06 * ySpanB, star, 'FontSize', 11, ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'Tag', 'star');
 end
-set(ax, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'YLim', [0.5 nBands+0.5]);
-xlabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Band power, all channels');
+set(ax, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.5 nBands+0.5], ...
+    'YLim', [yRangeB(1) - 0.08 * ySpanB, max(yRangeB(2), 0) + 0.30 * ySpanB]);
+ylabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Band power, all channels');
 panelLetter(fig, ax, 'b');
 axB = ax;
 
 ax = nexttile(tl, 6);
-imagesc(ax, tMapA); axis(ax, 'xy');          % delta at the bottom, as in Fig. 4
+imagesc(ax, tMapA'); axis(ax, 'ij');         % bands on x (delta left), areas on y (PFC top), 2026-12-19
 % Blue-to-yellow colormap (parula), as for the other heatmaps of the article
 % after the 2026-11-22 revision; symmetric limits keep t = 0 mid-scale.
 colormap(ax, parula(256));
 cl = max(abs(tMapA(:))); clim(ax, [-cl cl]); cb = colorbar(ax); cb.Label.String = 't (Het vs WT)';
-set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'TickLength', [0 0]);
+set(ax, 'YTick', 1:4, 'YTickLabel', areaNames, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'TickLength', [0 0]);
 hold(ax, 'on');
 for b = 1:nBands, for a = 1:4
     % white star on the dark (blue) end of the colormap, black elsewhere
     if (tMapA(b, a) + cl) / (2 * cl) < 0.35, stCol = 'w'; else, stCol = 'k'; end
-    if qMapA(b, a) < 0.05, text(ax, a, b - 0.12, '*', 'HorizontalAlignment', 'center', 'FontSize', 10, 'FontWeight', 'bold', 'Color', stCol); end
+    if qMapA(b, a) < 0.05, text(ax, b, a + 0.12, '*', 'HorizontalAlignment', 'center', 'FontSize', 12, 'FontWeight', 'bold', 'Color', stCol, 'Tag', 'star'); end
 end, end
 title(ax, 'Genotype effect per area');   % star meaning (q_FDR < 0.05) goes in the caption
 panelLetter(fig, ax, 'c');
@@ -490,20 +497,24 @@ if ~exist(panelDir, 'dir'), mkdir(panelDir); end
 % axes line up.  Panels f-j come from Fig5prepost_paired_PSD.m.
 %   row 1: a1-a4   4 x 4.575 cm wide, 3.4 cm tall
 %   row 2: b c d e 5.0 + 3.6 + 4.85 + 4.85 cm wide, 4.0 cm tall
+%   (2026-12-19: b and c are now 8.0 x 4.6 cm each with the bands on the x
+%   axis; d and e are gone; layout in Gemini_playground/compose_figure_NBD.py)
 %   b and c share their band rows (same axes height, same y range), so c
 %   shows no band names: they are read from b on the left.
 % Columns: {axes, file name, cell [width height] cm,
 %           axes margins [left bottom right top] cm, keep y label, keep legend}
 cellA = [4.575 3.4]; marginA = [0.95 0.75 0.30 0.40];
-panelList = {axA(1), 'Fig2a1', cellA, marginA, true,  true; ...
+% 2026-12-19: b and c have the bands on the x axis; the 1/f panels d and e
+% are no longer exported (the 1/f analysis was removed from the article on
+% 2026-12-19), but their earlier files are still archived below.
+panelList = {axA(1), 'Fig2a1', cellA, marginA, true,  false; ...
              axA(2), 'Fig2a2', cellA, marginA, false, false; ...
              axA(3), 'Fig2a3', cellA, marginA, false, false; ...
-             axA(4), 'Fig2a4', cellA, marginA, false, false; ...
-             axB,     'Fig2b', [5.00 4.0], [1.75 0.85 0.15 0.40], true,  false; ...
-             axC,     'Fig2c', [3.60 4.0], [0.10 0.85 1.05 0.40], false, false; ...
-             axDE(1), 'Fig2d', [4.85 4.0], [1.00 0.85 0.10 0.40], true,  false; ...   % genotype key is in a1
-             axDE(2), 'Fig2e', [4.85 4.0], [1.00 0.85 0.10 0.40], true,  false};
-oldFiles = dir(fullfile(dirFigures, 'Fig2_prestim_basal_PSD.*'));
+             axA(4), 'Fig2a4', cellA, marginA, false, true; ...    % genotype key on the VC panel
+             axB,     'Fig2b', [8.00 4.6], [1.30 1.05 0.15 0.45], true,  false; ...
+             axC,     'Fig2c', [8.00 4.6], [0.85 1.05 1.05 0.45], false, false};
+oldFiles = [dir(fullfile(dirFigures, 'Fig2_prestim_basal_PSD.*')); ...
+            dir(fullfile(panelDir, 'Fig2d.*')); dir(fullfile(panelDir, 'Fig2e.*'))];
 for k = 1:size(panelList, 1)
     oldFiles = [oldFiles; dir(fullfile(panelDir, [panelList{k, 2} '.png'])); dir(fullfile(panelDir, [panelList{k, 2} '.svg']))]; %#ok<AGROW>
 end
@@ -545,7 +556,10 @@ for k = 1:size(panelList, 1)
     for h = 1:numel(hasWidth), hasWidth(h).LineWidth = 0.75 * hasWidth(h).LineWidth; end
     % (4) text drawn inside the axes (stars) no larger than 7 pt
     txt = findobj(ax2, 'Type', 'text');
-    for t = 1:numel(txt), txt(t).FontName = 'Arial'; txt(t).FontSize = min(txt(t).FontSize, 7); end
+    for t = 1:numel(txt)   % stars keep their larger size (2026-12-19 meeting: bigger stars)
+        txt(t).FontName = 'Arial';
+        if ~strcmp(txt(t).Tag, 'star'), txt(t).FontSize = min(txt(t).FontSize, 7); end
+    end
     % (5) the spectra all get an x label; only the leftmost panel of a row keeps its y label
     if startsWith(panelList{k, 2}, 'Fig2a')
         xlabel(ax2, 'Frequency (Hz)'); ylabel(ax2, 'log_{10} power (\muV^2/Hz)');
@@ -554,10 +568,11 @@ for k = 1:size(panelList, 1)
     % (6) shorter labels for the small panels; "95% CI" and the star code go in the caption
     %     b and c sit side by side, so their titles are short: b "All channels", c "Per area"
     if strcmp(panelList{k, 2}, 'Fig2b')
-        title(ax2, 'All channels'); xlabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
+        title(ax2, 'All channels'); ylabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
+        set(ax2, 'XTickLabelRotation', 0);
     end
     if strcmp(panelList{k, 2}, 'Fig2c')
-        title(ax2, 'Per area'); set(ax2, 'YTickLabel', {}, 'XTickLabelRotation', 0);
+        title(ax2, 'Per area'); set(ax2, 'XTickLabelRotation', 0);
         ax2.Colorbar.Label.String = 't value';
     end
     % (7) the axes box sits at fixed margins inside the cell

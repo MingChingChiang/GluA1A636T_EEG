@@ -194,14 +194,19 @@ for a = 1:4
                 M(k, :) = mean(sessArea(aiA == sel(k) & TA.block == blk{bI}, :), 1);
             end
             n = n + 1;
-            h(n) = plot(ax, faxis(fDraw), mean(M(:, fDraw), 1), lineStyle{bI}, 'Color', genoColors(g, :), 'LineWidth', 1.1);
+            % 2026-12-19 meeting: stronger contrast between the two blocks.
+            % pre = solid line in the genotype colour; post = dashed line in a
+            % light tint of the same colour, so the blocks differ in both
+            % line style and lightness.
+            if bI == 1, lc = genoColors(g, :); else, lc = 0.45 * genoColors(g, :) + 0.55; end
+            h(n) = plot(ax, faxis(fDraw), mean(M(:, fDraw), 1), lineStyle{bI}, 'Color', lc, 'LineWidth', 1.1);
         end
     end
     set(ax, 'XLim', [1 100], 'XTick', 0:20:100, 'YLim', [-1 2.6]);
     title(ax, areaNames{a});
     if a >= 3, xlabel(ax, 'Frequency (Hz)'); end
     if mod(a, 2) == 1, ylabel(ax, 'log_{10} power (\muV^2/Hz)'); end
-    if a == 1     % key in the first panel of the row (reading starts at the left)
+    if a == 4     % key on the VC panel (2026-12-19 meeting: every WT/Het key sits on the VC panel)
         legend(ax, h, {sprintf('WT pre (n=%d)', sum(animGeno == "WT")), 'WT post', ...
             sprintf('Het pre (n=%d)', sum(animGeno == "Het")), 'Het post'}, 'Location', 'northeast', 'Box', 'off');
     end
@@ -211,23 +216,28 @@ end
 
 % (b) Het - WT band power before and after stimulation
 ax = nexttile(tl, 5); hold(ax, 'on');
-% delta at the bottom, as in Fig. 2b, c (2026-11-22: these panels now sit in Fig. 2)
-yPos = 1:nBands; off = [0.15 -0.15]; mk = {'o', 's'}; cPrePost = [colHet; 0.45 0.45 0.45];
+% 2026-12-19 meeting: frequency bands on the x axis (delta left).  Colours
+% made consistent with panels b and d: the Het - WT difference is magenta
+% (as in Fig. 2b); pre = filled magenta circle, post = open circle in the
+% light magenta tint used for the post spectra of panel d.
+xPos = 1:nBands; off = [-0.15 0.15];
+cPrePost = [colHet; 0.45 * colHet + 0.55]; mFace = {colHet, 'w'};
 hb = gobjects(1, 2);
 for c = 1:2
     S = resA(resA.contrast == showC{c} & resA.area == "all", :);
-    hb(c) = errorbar(ax, S.estimate, yPos + off(c), S.estimate - S.CI_low, S.CI_high - S.estimate, 'horizontal', mk{c}, ...
-        'Color', cPrePost(c, :), 'MarkerFaceColor', cPrePost(c, :), 'MarkerSize', 4, 'LineWidth', 1, 'CapSize', 2);
+    hb(c) = errorbar(ax, xPos + off(c), S.estimate, S.estimate - S.CI_low, S.CI_high - S.estimate, 'o', ...
+        'Color', cPrePost(c, :), 'MarkerFaceColor', mFace{c}, 'MarkerEdgeColor', colHet, 'MarkerSize', 4, 'LineWidth', 1, 'CapSize', 2);
 end
 SI = resA(resA.contrast == "GxB" & resA.area == "all", :);
-set(ax, 'XLim', [-0.85 0.25]);
+set(ax, 'YLim', [-0.85 0.40]);
 for b = 1:nBands
-    text(ax, 0.03, yPos(b), sprintf('q_{GxB}=%.2f', SI.q_FDR(b)), 'FontSize', 6, 'VerticalAlignment', 'middle');
+    text(ax, xPos(b), 0.30, sprintf('q_{GxB}=%.2f', SI.q_FDR(b)), 'FontSize', 6, ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle');
 end
-xline(ax, 0, 'k:');
-set(ax, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'YLim', [0.5 nBands+0.5]);
-xlabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Genotype effect, all channels');
-legend(ax, hb, {'pre', 'post'}, 'Location', 'southwest', 'Box', 'off');
+yline(ax, 0, 'k:');
+set(ax, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.5 nBands+0.5]);
+ylabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Genotype effect, all channels');
+legend(ax, hb, {'pre', 'post'}, 'Location', 'southeast', 'Box', 'off');
 panelLetter(fig, ax, 'b');
 axB = ax;
 
@@ -236,12 +246,12 @@ ax = nexttile(tl, 6); hold(ax, 'on');
 cs = {'B_WT', 'B_Het'}; hc = gobjects(1, 2);
 for c = 1:2
     S = resA(resA.contrast == cs{c} & resA.area == "all", :);
-    hc(c) = errorbar(ax, S.estimate, yPos + off(c), S.estimate - S.CI_low, S.CI_high - S.estimate, 'horizontal', 'o', ...
+    hc(c) = errorbar(ax, xPos + off(c), S.estimate, S.estimate - S.CI_low, S.CI_high - S.estimate, 'o', ...
         'Color', genoColors(c, :), 'MarkerFaceColor', genoColors(c, :), 'MarkerSize', 4, 'LineWidth', 1, 'CapSize', 2);
 end
-xline(ax, 0, 'k:');
-set(ax, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'YLim', [0.5 nBands+0.5]);
-xlabel(ax, 'post - pre, log_{10} power (95% CI)'); title(ax, 'Change after stimulation, all channels');
+yline(ax, 0, 'k:');
+set(ax, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.5 nBands+0.5]);
+ylabel(ax, 'post - pre, log_{10} power (95% CI)'); title(ax, 'Change after stimulation, all channels');
 legend(ax, hc, genoNames, 'Location', 'southeast', 'Box', 'off');
 panelLetter(fig, ax, 'c');
 axC = ax;
@@ -319,15 +329,19 @@ if ~exist(panelDir, 'dir'), mkdir(panelDir); end
 % Columns: {axes, file name, cell [width height] cm,
 %           axes margins [left bottom right top] cm, keep y label, keep legend}
 cellF = [4.575 3.4]; marginF = [0.95 0.75 0.30 0.40];
-panelList = {axA(1), 'Fig2f1', cellF, marginF, true,  true; ...
+% 2026-12-19: g and h have the bands on the x axis; the pre/post key sits in
+% g, the WT/Het key on the VC spectra (f4).  The 1/f panels i and j are no
+% longer exported (1/f removed from the article on 2026-12-19); their
+% earlier files are still archived below.
+panelList = {axA(1), 'Fig2f1', cellF, marginF, true,  false; ...
              axA(2), 'Fig2f2', cellF, marginF, false, false; ...
              axA(3), 'Fig2f3', cellF, marginF, false, false; ...
-             axA(4), 'Fig2f4', cellF, marginF, false, false; ...
-             axB,     'Fig2g', [5.00 4.2], [1.75 0.85 0.45 0.40], true,  true; ...
-             axC,     'Fig2h', [3.60 4.2], [0.10 0.85 0.20 0.40], false, false; ...
-             axDE(1), 'Fig2i', [4.85 4.2], [0.95 0.85 0.10 0.40], true,  false; ...
-             axDE(2), 'Fig2j', [4.85 4.2], [0.95 0.85 0.10 0.40], true,  false};
-oldFiles = dir(fullfile(dirFigures, 'Fig5prepost_paired_PSD.*'));
+             axA(4), 'Fig2f4', cellF, marginF, false, true; ...
+             axB,     'Fig2g', [8.00 4.6], [1.30 1.05 0.15 0.45], true,  true; ...
+             axC,     'Fig2h', [8.00 4.6], [1.30 1.05 0.15 0.45], true,  false};
+oldFiles = [dir(fullfile(dirFigures, 'Fig5prepost_paired_PSD.*')); ...
+            dir(fullfile(panelDir, 'Fig2i.*')); dir(fullfile(panelDir, 'Fig2j.*')); ...
+            dir(fullfile(panelDir, 'Fig2h_legend_tr.*'))];
 for k = 1:size(panelList, 1)
     oldFiles = [oldFiles; dir(fullfile(panelDir, [panelList{k, 2} '.png'])); dir(fullfile(panelDir, [panelList{k, 2} '.svg']))]; %#ok<AGROW>
 end
@@ -379,29 +393,25 @@ for k = 1:size(panelList, 1)
         xlabel(ax2, 'Frequency (Hz)'); ylabel(ax2, 'log_{10} power (\muV^2/Hz)'); ylim(ax2, [-1 3.2]);
     end
     if ~panelList{k, 5}, ylabel(ax2, ''); end
-    if strcmp(name, 'Fig2h'), set(ax2, 'YTickLabel', {}); end
     if any(strcmp(name, {'Fig2i', 'Fig2j'})), xlabel(ax2, ''); end
     % shorter titles and labels for the small panels; "95% CI" goes in the caption
     if strcmp(name, 'Fig2g')
-        title(ax2, 'Genotype effect'); xlabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
-        % wider x range on the right so the q labels sit clear of the intervals
-        % and on the left so the pre/post key sits clear of them
-        set(ax2, 'XLim', [-1.25 0.5], 'XTick', -0.8:0.4:0);
-        gTxt = findobj(ax2, 'Type', 'text');
-        for t = 1:numel(gTxt), gTxt(t).Position(1) = 0.14; end
+        title(ax2, 'Genotype effect'); ylabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
+        set(ax2, 'XTickLabelRotation', 0, 'YTick', -0.8:0.2:0.4);
     end
     if strcmp(name, 'Fig2h')
-        title(ax2, ['Post ' char(8722) ' pre change']); xlabel(ax2, ['post ' char(8722) ' pre (log_{10} power)']);
+        title(ax2, ['Post ' char(8722) ' pre change']); ylabel(ax2, ['post ' char(8722) ' pre (log_{10} power)']);
+        set(ax2, 'XTickLabelRotation', 0, 'YLim', [-0.15 0.15], 'YTick', -0.15:0.05:0.15);
     end
     % (6) the axes box sits at fixed margins inside the cell
     set(ax2, 'Units', 'centimeters', 'Position', [mg(1) mg(2) cellCm(1)-mg(1)-mg(3) cellCm(2)-mg(2)-mg(4)]);
     lg = findobj(f2, 'Type', 'legend');
     set(lg, 'FontName', 'Arial', 'FontSize', 7, 'ItemTokenSize', [12 8]);
-    if strcmp(name, 'Fig2f1')    % 2 x 2 key, clear of the spectra; n per genotype is in the a1 key (same mice)
-        set(lg, 'String', {'WT pre', 'WT post', 'Het pre', 'Het post'}, 'NumColumns', 2, ...
+    if strcmp(name, 'Fig2f4')    % 2 x 2 key, clear of the spectra; n per genotype is in the a4 key (same mice)
+        set(lg, 'String', {'WT pre', 'WT post', 'Het pre', 'Het post'}, 'NumColumns', 1, ...
             'ItemTokenSize', [9 6], 'Location', 'northeast');
     end
-    if strcmp(name, 'Fig2g'),  set(lg, 'ItemTokenSize', [9 6], 'Location', 'northwest'); end   % the empty corner of g
+    if strcmp(name, 'Fig2g'),  set(lg, 'ItemTokenSize', [9 6], 'Location', 'southeast'); end   % the empty corner of g
     set(f2, 'PaperUnits', 'centimeters', 'PaperSize', cellCm, 'PaperPosition', [0 0 cellCm]);
     print(f2, fullfile(panelDir, [name '.png']), '-dpng', sprintf('-r%d', figDPI));
     print(f2, fullfile(panelDir, [name '.svg']), '-dsvg');

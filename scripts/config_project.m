@@ -66,6 +66,9 @@ gndML = -1.7; gndAP = 1.3;       % ground electrode
 bandNames  = {'delta','theta','alpha','beta','lowGamma','highGamma'};
 bandEdges  = [ 1 4;  5 8;  9 12;  14 30;  31 55;  65 100 ];
 bandLabels = {'\delta 1-4','\theta 5-8','\alpha 9-12','\beta 14-30','low-\gamma 31-55','high-\gamma 65-100'};
+% Two-line tick labels (name above, range below) for plots with the bands
+% on the x axis (2026-12-19 meeting: frequency always on the x axis).
+bandTicks  = {'\delta\newline1-4','\theta\newline5-8','\alpha\newline9-12','\beta\newline14-30','low-\gamma\newline31-55','high-\gamma\newline65-100'};
 
 % ---- 5. Colours (colour-blind friendly, Okabe-Ito palette) ---------------
 colWT   = [0.00 0.45 0.70];   % blue    (Okabe-Ito "blue")
@@ -85,6 +88,10 @@ compVEP = struct( ...
     'win',  {[20 80], [30 180], [100 300], [250 450], [500 620]}, ...
     'sign', {+1,      -1,       +1,        -1,        +1});
 % Note: the LED flash lasts 500 ms, so "OFF" is the response to light offset.
+% Stimulus durations (ms), drawn as the stimulus bar above traces and maps:
+% white-noise burst 100 ms (auditory), LED pulse 500 ms (visual).
+stimDurAEP = 100;
+stimDurVEP = 500;
 genoNames  = {'WT','Het'};
 genoColors = [colWT; colHet];
 

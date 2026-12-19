@@ -15,9 +15,13 @@ them in MATLAB and press **Run**; every path is resolved relative to the
 ## Run order
 
 Script file names keep the figure numbers of an earlier draft; the last column
-gives the figure or table each script feeds in manuscript v11 (2026-12-18;
-final panel layout in `Figures/Composed_Figures_CommsBio/`, and the v8.3 / v9
-number follows in brackets where it changed). Each figure script also writes every subplot on its own as
+gives the figure or table each script feeds after the 2026-12-19 revision
+for Neurobiology of Disease (the earlier number follows in brackets where it
+changed). The final layout is assembled from the panel files by
+`Gemini_playground/compose_figure_NBD.py` (outside this repository) at the
+journal's full page width of 190 mm, into
+`Gemini_playground/Composed_Figures_NBD/`. The aperiodic (1/f) panels were
+removed from the manuscript in that revision and are no longer exported. Each figure script also writes every subplot on its own as
 `.svg` + `.png` into `Figures/<figure>/` (for example `Figures/Fig2/Fig2a1.svg`),
 for layout in Inkscape, and first moves earlier outputs to
 `Figures/<figure>/archive/<timestamp>/`.
@@ -29,18 +33,18 @@ for layout in Inkscape, and first moves earlier outputs to
 | 1b | `S2_extract_connectivity_spectra.m` | reads the trials again for per-frequency wPLI (needed by the cluster test) | - | ~25 min |
 | 2 | `Fig2_AEP_VEP.m` | evoked-potential traces, fixed-window mean potentials (the primary evoked measure) and peak components | Fig. 3 | ~1 min |
 | 2b | `Fig2b_ERP_window_means.m` | standalone window-mean statistics, including the confirmatory Holm family | Table 1 | seconds |
-| 3 | `Fig3_ERSP_ITC.m` | time-frequency maps with cluster outlines, band x area summaries, early-window gamma ITC (primary wavelet setting C15; C30 and the EEGLAB [3 0.5] setting as sensitivity analyses) | Fig. 4 (ERSP), Fig. 5 (ITC; c, d early window) | ~2 min |
+| 3 | `Fig3_ERSP_ITC.m` | time-frequency maps with cluster outlines, band x area summaries, early-window gamma ITC (primary wavelet setting C15; C30 and the EEGLAB [3 0.5] setting as sensitivity analyses) | Fig. 4 (ERSP), Fig. 5 (ITC; c, d early window); panel b of each = band x area box plots, files `Fig4g`-`Fig4j` | ~2 min |
 | 3b | `Fig3b_early_gamma_ITC.m` | early-window gamma ITC statistics with raw-ITC estimates and 95% CI, on the C15 wavelet setting (read from `S1b_TF_rerun.m` output) | Table 2 | seconds |
-| 4 | `Fig4_connectivity.m` | wPLI area matrices and network views + cluster permutation test | Fig. 6 (AEP, VEP; was Fig. 5), Fig. S3 (between stimuli; was S2) | ~70 min first run, seconds after |
-| 4b | `Fig4_make_composite.m` | assembles the connectivity composites (superseded by the single-panel export) | Fig. 6, Fig. S3 | seconds |
+| 4 | `Fig4_connectivity.m` | wPLI area matrices and network views + cluster permutation test | Fig. S3 (AEP, VEP; was Fig. 6), Fig. S4 (between stimuli; was S3) | ~70 min first run, seconds after |
+| 4b | `Fig4_make_composite.m` | assembles the connectivity composites (superseded by the single-panel export) | Fig. S3, Fig. S4 | seconds |
 | 5 | `Fig5_basal_PSD.m` | post-stimulation resting spectra of all animals + basal features | Fig. S1 (was Fig. 6) | seconds |
-| 5a | `Fig5pre_prestim_basal_PSD.m` | pre-stimulus resting spectra (from the raw recordings) | Fig. 2a-c; Fig. S4a, b (slope, level; were Fig. 2d, e) | minutes |
-| 5b | `Fig5prepost_paired_PSD.m` | same-day pre- vs post-stimulation comparison | Fig. 2d-f; Fig. S4c, d (slope, level) (was Fig. S3) | minutes |
+| 5a | `Fig5pre_prestim_basal_PSD.m` | pre-stimulus resting spectra (from the raw recordings) | Fig. 2a-c | minutes |
+| 5b | `Fig5prepost_paired_PSD.m` | same-day pre- vs post-stimulation comparison | Fig. 2d-f | minutes |
 | 6 | `Fig6_LASSO_classification.m` | stimulus-free classifier, 30 repeated inner splits (needs 2 and 5) | not reported (removed from the manuscript in v11; was Fig. 7a-c) | ~15 min |
 | 6b | `Fig6b_LASSO_windowmean.m` | feature-set comparison: spectra alone, + window means, + peaks (needs 2b and 5) | not reported (was Fig. 7d-f) | ~20 min |
 | 7 | `Fig1_design_overview.m` | experimental design (needs outputs of 1); the article figure was finished by hand (montage drawing, histology, rig photo) | Fig. 1 | seconds |
 | S | `FigS4_peak_censoring.m` | peak latencies of every component and the P2 window-edge censoring | Fig. S2 (was S1) | seconds |
-| 9 | `S9_export_source_data.m` | run last: per-session values behind every statistical panel (Excel, one sheet per panel) and animal means for GraphPad Prism, into `Results/SourceData/`, named by the v11 figure numbers; refits every model and stops unless the published statistics are reproduced | Source Data | ~1 min |
+| 9 | `S9_export_source_data.m` | run last: per-session values behind every statistical panel (Excel, one sheet per panel) and animal means for GraphPad Prism, into `Results/SourceData/`, named by the current figure numbers; refits every model and stops unless the published statistics are reproduced | Source Data | ~1 min |
 
 Analyses run for the paper but not reported as figures (quality control,
 cohort effects, effect size and ICC, connectivity estimator): `FigS1_QC.m`,
@@ -60,8 +64,7 @@ cross-validation). Delete the corresponding `.mat` file to force a full re-run.
 ## Analysis notes
 
 **Line-noise notch in the resting spectra.** The spectrum panels draw the
-notch-filtered spectra, so 60 Hz appears as a narrow dip. Band power and the
-1/f fit use the unfiltered spectra with 55-65 Hz excluded, because the notch
+notch-filtered spectra, so 60 Hz appears as a narrow dip. Band power uses the unfiltered spectra with 55-65 Hz excluded, because the notch
 pushes power below its true value inside the stop band.
 
 **Frequency bands.** `config_project.m` defines

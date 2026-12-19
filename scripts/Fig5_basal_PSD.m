@@ -265,32 +265,37 @@ end
 
 % (b) forest plot of the genotype effect on band power (all channels)
 ax = nexttile(tl, 5); hold(ax, 'on');             % row 3, left
-yPos = 1:nBands;                      % delta at the bottom, as in panel c
-errorbar(ax, resB.estimate_Het_minus_WT, yPos, resB.estimate_Het_minus_WT - resB.CI_low, resB.CI_high - resB.estimate_Het_minus_WT, ...
-    'horizontal', 'o', 'Color', colHet, 'MarkerFaceColor', colHet, 'LineWidth', 1.2, 'CapSize', 3);
-xline(ax, 0, 'k:');
+% 2026-12-19 meeting: same style as Fig. 2b -- bands on the x axis (delta
+% left), estimate on the y axis, larger stars clear of the intervals.
+xPos = 1:nBands;
+errorbar(ax, xPos, resB.estimate_Het_minus_WT, resB.estimate_Het_minus_WT - resB.CI_low, resB.CI_high - resB.estimate_Het_minus_WT, ...
+    'o', 'Color', colHet, 'MarkerFaceColor', colHet, 'LineWidth', 1.2, 'CapSize', 3);
+yline(ax, 0, 'k:');
+yRangeB = [min(resB.CI_low) max(resB.CI_high)]; ySpanB = max(yRangeB(2), 0) - yRangeB(1);
 for b = 1:nBands
     if resB.q_FDR(b) < 0.001, star = '***'; elseif resB.q_FDR(b) < 0.01, star = '**'; elseif resB.q_FDR(b) < 0.05, star = '*'; else, star = ''; end
-    text(ax, resB.CI_high(b) + 0.01, yPos(b), star, 'FontSize', 9, 'VerticalAlignment', 'middle');
+    text(ax, xPos(b), resB.CI_high(b) + 0.06 * ySpanB, star, 'FontSize', 11, ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'Tag', 'star');
 end
-set(ax, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'YLim', [0.5 nBands+0.5]);
-xlabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Band power, all channels');
+set(ax, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.5 nBands+0.5], ...
+    'YLim', [yRangeB(1) - 0.08 * ySpanB, max(yRangeB(2), 0) + 0.30 * ySpanB]);
+ylabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Band power, all channels');
 panelLetter(fig, ax, 'b');
 axB = ax;
 
 % (c) band x channel map of the t statistic
 ax = nexttile(tl, 6);                             % row 3, right
-imagesc(ax, tMapA); axis(ax, 'xy');          % delta at the bottom, as in Fig. 4
+imagesc(ax, tMapA'); axis(ax, 'ij');         % bands on x (delta left), areas on y (PFC top), as Fig. 2c
 % Blue-to-yellow colormap (parula), as for the other heatmaps of the article
 % after the 2026-11-22 revision; symmetric limits keep t = 0 mid-scale.
 colormap(ax, parula(256));
 cl = max(abs(tMapA(:))); clim(ax, [-cl cl]); cb = colorbar(ax); cb.Label.String = 't (Het vs WT)';
-set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'YTick', 1:nBands, 'YTickLabel', bandLabels, 'TickLength', [0 0]);
+set(ax, 'YTick', 1:4, 'YTickLabel', areaNames, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'TickLength', [0 0]);
 hold(ax, 'on');
 for b = 1:nBands, for a = 1:4
     % white star on the dark (blue) end of the colormap, black elsewhere
     if (tMapA(b, a) + cl) / (2 * cl) < 0.35, stCol = 'w'; else, stCol = 'k'; end
-    if qMapA(b, a) < 0.05, text(ax, a, b - 0.12, '*', 'HorizontalAlignment', 'center', 'FontSize', 10, 'FontWeight', 'bold', 'Color', stCol); end
+    if qMapA(b, a) < 0.05, text(ax, b, a + 0.12, '*', 'HorizontalAlignment', 'center', 'FontSize', 12, 'FontWeight', 'bold', 'Color', stCol, 'Tag', 'star'); end
 end, end
 title(ax, 'Genotype effect per area (* q_{FDR} < 0.05)');
 panelLetter(fig, ax, 'c');
@@ -376,26 +381,58 @@ print(fig, fullfile(dirFigures, 'Fig5_basal_PSD.svg'), '-dsvg');
 print(fig, fullfile(dirFigures, 'Fig5_basal_PSD.pdf'), '-dpdf');   % vector PDF for the LaTeX manuscript
 fprintf('Figure 5 saved to %s\n', dirFigures);
 
-% Every subplot on its own, as SVG and PNG, for layout in Inkscape.  Each axes
-% is copied with its legend and colorbar; panel letters are added in Inkscape.
-% {axes, file name, width x height in cm}
-panelList = {axA(1), 'FigS1a1', [5 4]; axA(2), 'FigS1a2', [5 4]; axA(3), 'FigS1a3', [5 4]; axA(4), 'FigS1a4', [5 4]; ...
-             axB, 'FigS1b', [6 5]; axC, 'FigS1c', [6 5]; axDE(1), 'FigS1d', [7 5]; axDE(2), 'FigS1e', [7 5]};
+% Every subplot on its own, as SVG and PNG.  2026-12-19: the same cell sizes,
+% margins and text rules as Fig. 2 (Fig5pre_prestim_basal_PSD.m), so the two
+% resting-state figures look alike; the 1/f panels d and e are no longer
+% exported (1/f removed from the article on 2026-12-19).
+% {axes, file name, cell [width height] cm, margins [left bottom right top] cm, keep y label, keep legend}
+cellA = [4.575 3.4]; marginA = [0.95 0.75 0.30 0.40];
+panelList = {axA(1), 'FigS1a1', cellA, marginA, true,  false; ...
+             axA(2), 'FigS1a2', cellA, marginA, false, false; ...
+             axA(3), 'FigS1a3', cellA, marginA, false, false; ...
+             axA(4), 'FigS1a4', cellA, marginA, false, true; ...     % genotype key on the VC panel
+             axB,    'FigS1b',  [8.00 4.6], [1.30 1.05 0.15 0.45], true,  false; ...
+             axC,    'FigS1c',  [8.00 4.6], [0.85 1.05 1.05 0.45], false, false};
 for k = 1:size(panelList, 1)
-    ax = panelList{k, 1}; sizeCm = panelList{k, 3};
+    ax = panelList{k, 1}; cellCm = panelList{k, 3}; mg = panelList{k, 4};
     objs = ax;
     if ~isempty(ax.Colorbar), objs = [objs ax.Colorbar]; end %#ok<AGROW>
-    if ~isempty(ax.Legend),   objs = [objs ax.Legend];   end %#ok<AGROW>
-    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+    if ~isempty(ax.Legend) && panelList{k, 6}, objs = [objs ax.Legend]; end %#ok<AGROW>
+    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 cellCm]);
     if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
     copyobj(objs, f2);
     ax2 = findobj(f2, 'Type', 'axes');
-    set(ax2, 'FontSize', 7, 'TitleFontSizeMultiplier', 1.1);         % one font size for every panel
-    if startsWith(panelList{k, 2}, 'FigS1a')   % the composite labels only its outer spectra
+    set(ax2, 'FontName', 'Arial', 'FontSize', 7, 'TitleFontSizeMultiplier', 1, 'LabelFontSizeMultiplier', 1);
+    set(ax2, 'LineWidth', 0.5, 'TickDir', 'out', 'TickLength', [0.02 0.02]);
+    hasWidth = findobj(ax2, '-property', 'LineWidth');
+    hasWidth(hasWidth == ax2) = [];
+    for h = 1:numel(hasWidth), hasWidth(h).LineWidth = 0.75 * hasWidth(h).LineWidth; end
+    txt = findobj(ax2, 'Type', 'text');
+    for t = 1:numel(txt)    % stars keep their larger size
+        txt(t).FontName = 'Arial';
+        if ~strcmp(txt(t).Tag, 'star'), txt(t).FontSize = min(txt(t).FontSize, 7); end
+    end
+    if startsWith(panelList{k, 2}, 'FigS1a')
         xlabel(ax2, 'Frequency (Hz)'); ylabel(ax2, 'log_{10} power (\muV^2/Hz)');
     end
-    set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
-    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
+    if ~panelList{k, 5}, ylabel(ax2, ''); end
+    if strcmp(panelList{k, 2}, 'FigS1b')
+        title(ax2, 'All channels'); ylabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
+        set(ax2, 'XTickLabelRotation', 0);
+    end
+    if strcmp(panelList{k, 2}, 'FigS1c')
+        title(ax2, 'Per area'); set(ax2, 'XTickLabelRotation', 0);
+        ax2.Colorbar.Label.String = 't value';
+    end
+    set(ax2, 'Units', 'centimeters', 'Position', [mg(1) mg(2) cellCm(1)-mg(1)-mg(3) cellCm(2)-mg(2)-mg(4)]);
+    lg = findobj(f2, 'Type', 'legend');
+    set(lg, 'FontName', 'Arial', 'FontSize', 7, 'ItemTokenSize', [12 8]);
+    cb2 = findobj(f2, 'Type', 'colorbar');
+    if ~isempty(cb2)
+        set(cb2, 'FontName', 'Arial', 'FontSize', 7, 'LineWidth', 0.5, 'Units', 'centimeters', ...
+            'Position', [cellCm(1)-mg(3)+0.12, mg(2), 0.18, cellCm(2)-mg(2)-mg(4)]);
+    end
+    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', cellCm, 'PaperPosition', [0 0 cellCm]);
     print(f2, fullfile(panelDir, [panelList{k, 2} '.png']), '-dpng', sprintf('-r%d', figDPI));
     print(f2, fullfile(panelDir, [panelList{k, 2} '.svg']), '-dsvg');
     close(f2);

@@ -53,12 +53,15 @@
 %          Figures/Fig4_areamatrix_<Between|AEP|VEP>.png/.svg/.pdf
 %          Every subplot on its own as .svg + .png, for layout in Inkscape
 %          (revision of 2026-11-22; manuscript numbering after the revision):
-%            Figures/Fig5/Fig5a1-a6   AEP area matrices, one per band
-%            Figures/Fig5/Fig5b1-b6   VEP area matrices
-%            Figures/Fig5/Fig5c1-c6   AEP network views
-%            Figures/Fig5/Fig5d1-d6   VEP network views
-%            Figures/FigS3/FigS3a1-a6 between-stimuli area matrices
-%            Figures/FigS3/FigS3b1-b6 between-stimuli network views
+%            2026-12-19 meeting: every wPLI panel moved to Supplementary
+%            Fig. S3 (the main-text Fig. 6 is gone):
+%            Figures/FigS3/FigS3a1-a6 AEP area matrices, one per band
+%            Figures/FigS3/FigS3b1-b6 AEP network views
+%            Figures/FigS3/FigS3c1-c6 VEP area matrices
+%            Figures/FigS3/FigS3d1-d6 VEP network views
+%            Figures/FigS4/FigS4a1-a6 between-stimuli area matrices
+%            Figures/FigS4/FigS4b1-b6 between-stimuli network views
+%            (Fig. S4 was the 1/f figure, removed on 2026-12-19)
 %          Earlier files are first moved to <folder>/archive/<timestamp>/.
 %          Results/Fig4_wPLI_cluster_<area|electrode>.csv
 %          Results/derived/connectivity_features.mat
@@ -335,8 +338,18 @@ end
 % before anything new is written.
 panelDirMain = fullfile(dirFigures, 'Fig5');
 panelDirSupp = fullfile(dirFigures, 'FigS3');
+panelDirS4   = fullfile(dirFigures, 'FigS4');
 if ~exist(panelDirMain, 'dir'), mkdir(panelDirMain); end
 if ~exist(panelDirSupp, 'dir'), mkdir(panelDirSupp); end
+if ~exist(panelDirS4, 'dir'), mkdir(panelDirS4); end
+oldS4 = dir(fullfile(panelDirS4, 'FigS4*.*'));
+if ~isempty(oldS4)
+    stampS4 = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+    mkdir(fullfile(panelDirS4, 'archive', stampS4));
+    for k = 1:numel(oldS4)
+        movefile(fullfile(oldS4(k).folder, oldS4(k).name), fullfile(panelDirS4, 'archive', stampS4));
+    end
+end
 stamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
 oldMain = [dir(fullfile(dirFigures, 'Fig4_network_*.*')); dir(fullfile(dirFigures, 'Fig4_areamatrix_*.*')); ...
            dir(fullfile(panelDirMain, 'Fig5*.*'))];
@@ -359,9 +372,11 @@ end
 % {axes handle, output folder, file name}.
 panelList = cell(0, 3);
 % Panel letters of each condition: {matrix letter, network letter, folder, prefix}
-condPanel = struct('Between', {{'a', 'b', panelDirSupp, 'FigS3'}}, ...
-                   'AEP',     {{'a', 'c', panelDirMain, 'Fig5'}}, ...
-                   'VEP',     {{'b', 'd', panelDirMain, 'Fig5'}});
+% (2026-12-19: all wPLI panels in Supplementary Fig. S3; the earlier Fig5*
+% files in Figures/Fig5 are still archived above)
+condPanel = struct('AEP',     {{'a', 'b', panelDirSupp, 'FigS3'}}, ...
+                   'VEP',     {{'c', 'd', panelDirSupp, 'FigS3'}}, ...
+                   'Between', {{'a', 'b', panelDirS4, 'FigS4'}});
 
 % =========================================================================
 % FIGURE SET 1: the network diagrams, one figure per stimulus condition
@@ -484,7 +499,7 @@ for c = 1:nCond
     print(fig, [base '.pdf'], '-dpdf');
 end
 
-fprintf('\nFigure 5 (%d panels: area matrix and network view for each of %s) saved to %s\n', ...
+fprintf('\nConnectivity overview (%d panels: area matrix and network view for each of %s) saved to %s\n', ...
     2*nCond, strjoin(conditions, ', '), dirFigures);
 
 % =========================================================================
@@ -518,4 +533,4 @@ for k = 1:size(panelList, 1)
     print(f2, fullfile(panelList{k, 2}, [panelList{k, 3} '.svg']), '-dsvg');
     close(f2);
 end
-fprintf('%d single panels saved to %s and %s\n', size(panelList, 1), panelDirMain, panelDirSupp);
+fprintf('%d single panels saved to %s and %s\n', size(panelList, 1), panelDirSupp, panelDirS4);
