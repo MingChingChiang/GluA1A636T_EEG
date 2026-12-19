@@ -256,7 +256,7 @@ else
 end
 
 % ---- 5. Figure: one panel per window, one dot per mouse -----------------
-figure('Units', 'centimeters', 'Position', [2 2 24 12], 'Color', 'w');
+figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 24 12], 'Color', 'w');
 tl = tiledlayout(2, 3, 'Padding', 'compact', 'TileSpacing', 'compact');
 
 for w = 1:nWin

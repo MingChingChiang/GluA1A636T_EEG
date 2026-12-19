@@ -268,7 +268,7 @@ else
 end
 
 % ---- 5. Figure: one dot per mouse, sensory area highlighted -------------
-figure('Units', 'centimeters', 'Position', [2 2 20 9], 'Color', 'w');
+figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 20 9], 'Color', 'w');
 tl = tiledlayout(1, nMod, 'Padding', 'compact', 'TileSpacing', 'compact');
 
 for iMod = 1:nMod

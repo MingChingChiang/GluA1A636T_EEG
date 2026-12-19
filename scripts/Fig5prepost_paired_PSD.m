@@ -174,7 +174,7 @@ for analysis = 1:2
 end
 
 % ---- 7. Figure (analysis A) ----------------------------------------------
-fig = figure('Units', 'centimeters', 'Position', [2 2 17 21], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 21], 'Color', 'w');
 tl = tiledlayout(fig, 4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 [animA, ~, aiA] = unique(TA.animal, 'stable');                     % animal index per row
 nAnA = numel(animA);

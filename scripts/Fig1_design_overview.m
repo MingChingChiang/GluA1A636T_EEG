@@ -69,7 +69,7 @@ end
 useLightTheme = ~isMATLABReleaseOlderThan('R2025a');   % newer releases may draw dark figures
 
 % ---- (a) electrode montage --------------------------------------------------
-fig = figure('Units', 'centimeters', 'Position', [2 2 6 5], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 6 5], 'Color', 'w');
 if useLightTheme, theme(fig, 'light'); end
 ax = axes(fig, 'Position', [0.02 0.02 0.96 0.90]); hold(ax, 'on');
 th = linspace(0, 2*pi, 200);
@@ -187,7 +187,7 @@ n = 0;
 for g = 1:2
     for a = 1:4
         n = n + 1;
-        fig = figure('Units', 'centimeters', 'Position', [2 2 panelSize], 'Color', 'w');
+        fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 panelSize], 'Color', 'w');
         if useLightTheme, theme(fig, 'light'); end
         ax = axes(fig, 'Position', [0.02 0.05 0.96 0.90]); hold(ax, 'on');
         plot(ax, tSec, traces{g}(:, a), 'Color', genoColors(g, :), 'LineWidth', 0.5);
@@ -206,7 +206,7 @@ for g = 1:2
 end
 
 % ---- preview of the assembled grid (not for the manuscript) ----------------
-fig = figure('Units', 'centimeters', 'Position', [2 2 18 5], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 18 5], 'Color', 'w');
 if useLightTheme, theme(fig, 'light'); end
 tl = tiledlayout(fig, 2, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
 for g = 1:2

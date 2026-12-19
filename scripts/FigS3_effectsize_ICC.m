@@ -102,7 +102,7 @@ writetable(res, fullfile(dirResults, 'FigS3_effectsize_ICC.csv'));
 disp(res)
 
 % ---- 3. Figure -----------------------------------------------------------
-fig = figure('Units', 'centimeters', 'Position', [2 2 17 20], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 20], 'Color', 'w');
 tl  = tiledlayout(fig, 1, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
 famList = unique(res.family, 'stable'); famCol = lines(numel(famList));
 yPos = nM:-1:1;

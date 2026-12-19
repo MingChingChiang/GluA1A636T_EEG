@@ -63,7 +63,7 @@ winDef = struct( ...
     'VEP', {{'EarlyMean',  40, 140; 'LateMean',  150, 300; 'OffsetMean', 540, 640}});
 winStore = struct();                         % per-dataset window-mean values and stats
 
-fig = figure('Units', 'centimeters', 'Position', [2 2 17 26], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 26], 'Color', 'w');
 % Layout from the user's sketch (2026-12-05): for each modality a 2 x 2 block
 % of waveforms (one per area) with the tall window-mean forest plot to its
 % right; below both, the per-mouse window means, AEP left and VEP right.

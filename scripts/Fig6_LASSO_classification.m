@@ -219,7 +219,7 @@ end
 
 % ---- 3. Figure -----------------------------------------------------------
 figH = 13; if haveCmp, figH = 19; end     % taller when panels d-f are included
-fig = figure('Units', 'centimeters', 'Position', [2 2 17 figH], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 figH], 'Color', 'w');
 modelCol = [0.2 0.2 0.2];
 % When panels d-f are present the original three panels are compressed into
 % the top ~55 % of the page; yTop maps the old positions onto that band.

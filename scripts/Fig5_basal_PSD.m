@@ -210,7 +210,7 @@ save(fullfile(dirDerived, 'basal_features.mat'), 'Tb', 'bandPower', 'bandPowerAv
 % (rows 1-2); b and c sit side by side on row 3, d and e on row 4, as before.
 % The earlier 3 x 4 grid put the four spectra in a single row of narrow tiles,
 % which left no width for a linear 1-100 Hz frequency axis.
-fig = figure('Units', 'centimeters', 'Position', [2 2 17 20], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 20], 'Color', 'w');
 tl = tiledlayout(fig, 4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
 % (a) spectra per area: animal-level mean +/- SEM, drawn as ONE continuous

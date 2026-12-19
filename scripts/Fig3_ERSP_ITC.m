@@ -307,7 +307,7 @@ end
 % left, visual right.  Panel e (early-window gamma ITC) spans the bottom.
 % 21 rows: block 1 = rows 1-7 (map 1-4, summary 5-7), spacer 8, block 2 =
 % rows 9-15, spacer 16, panel e = rows 17-21.
-fig = figure('Units', 'centimeters', 'Position', [2 2 17 22], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 22], 'Color', 'w');
 % MATLAB R2025a+ can draw figures in a dark theme (dark text, black axes);
 % force the light theme so the printed figure looks the same in every release.
 if ~isMATLABReleaseOlderThan('R2025a'), theme(fig, 'light'); end

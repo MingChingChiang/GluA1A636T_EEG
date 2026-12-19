@@ -116,7 +116,7 @@ end
 % Lower triangle holds the effect; the upper triangle would hold stars for
 % the same cell after correction.  With nothing surviving, the point of the
 % figure is the preserved SIGN pattern, not the significance.
-fig = figure('Units', 'centimeters', 'Position', [2 2 22 9.5], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 22 9.5], 'Color', 'w');
 tl = tiledlayout(fig, 2, 6, 'TileSpacing', 'compact', 'Padding', 'compact');
 cmDiff = [linspace(0,1,64)' linspace(0,1,64)' ones(64,1); ones(64,1) linspace(1,0,64)' linspace(1,0,64)'];
 

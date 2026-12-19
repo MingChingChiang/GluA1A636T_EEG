@@ -78,7 +78,7 @@ lineRatioSess = mean(lineRatio, 2);                     % one value per session
 fprintf('\nResidual 60 Hz ratio (basal): WT median %.2f, Het median %.2f\n', ...
     median(lineRatioSess(genoQ == "WT")), median(lineRatioSess(genoQ == "Het")));
 
-fig = figure('Units', 'centimeters', 'Position', [2 2 22 6.5], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 22 6.5], 'Color', 'w');
 tl  = tiledlayout(fig, 1, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
 measures = {'median_p2p_uV', 'nRejected', 'SNR'};
 ylabels  = {'Median single-trial p2p (\muV)', 'Trials removed per session', 'SNR of the trial average'};

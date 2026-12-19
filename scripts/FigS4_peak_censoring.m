@@ -98,7 +98,7 @@ disp(rows);
 % ---- 3. Figure ---------------------------------------------------------
 % 5 rows: a AEP traces, b VEP traces, c peak-latency effects, d P2 latency
 % distributions, e fraction censored.
-fig = figure('Units', 'centimeters', 'Position', [2 2 18 25], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 18 25], 'Color', 'w');
 tl = tiledlayout(fig, 5, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
 colA = [0.20 0.20 0.20; 0.35 0.55 0.35; 0.75 0.55 0.15; 0.75 0.30 0.30];   % one colour per area
 

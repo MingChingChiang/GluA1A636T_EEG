@@ -34,7 +34,7 @@ nM = size(M, 1);
 
 res = table('Size', [nM 7], 'VariableTypes', {'string','double','double','double','double','double','double'}, ...
     'VariableNames', {'measure','genotype_effect_2021','genotype_effect_2022','interaction_estimate','interaction_t','interaction_p','genotype_p_main_model'});
-fig = figure('Units', 'centimeters', 'Position', [2 2 17 10], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 10], 'Color', 'w');
 tl  = tiledlayout(fig, 2, 5, 'TileSpacing', 'compact', 'Padding', 'compact');
 for m = 1:nM
     y = M{m, 2}; info = M{m, 3};

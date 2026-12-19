@@ -291,7 +291,7 @@ predTbl = table(J.animal, y, probStore(:,1), probStore(:,2), probStore(:,3), ...
 writetable(predTbl, fullfile(dirResults, 'Fig6b_LASSO_windowmean_predictions.csv'));
 
 % ---- 8. Figure ---------------------------------------------------------
-figure('Units', 'centimeters', 'Position', [2 2 26 9], 'Color', 'w');
+figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 26 9], 'Color', 'w');
 tl = tiledlayout(1, 3, 'Padding', 'compact', 'TileSpacing', 'compact');
 modelCols = [0.35 0.35 0.35; 0.85 0.10 0.10; 0.20 0.45 0.80];
 

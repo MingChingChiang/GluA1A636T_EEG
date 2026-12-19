@@ -357,7 +357,7 @@ save(cacheFile, 'bandPower', 'bandPowerAvg', 'apSlope', 'apOffset', 'apSlopeArea
     'animalList', 'animalGeno', '-append');
 
 % ---- 8. Figure (same layout as Fig. 5) ------------------------------------
-fig = figure('Units', 'centimeters', 'Position', [2 2 17 20], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 20], 'Color', 'w');
 tl = tiledlayout(fig, 4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 fDraw = faxis >= 1 & faxis <= 100;
 for a = 1:4

@@ -138,7 +138,7 @@ end
 % figures can be read side by side.  Panel c pools these measures with those of
 % Figure S3 to show that effect size and reliability are unrelated, which is the
 % point the Results makes when it selects candidate readouts on both properties.
-fig = figure('Units', 'centimeters', 'Position', [2 2 17 20], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 20], 'Color', 'w');
 tl  = tiledlayout(fig, 3, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
 
 % Sort by effect size so the strongest measures are read first.

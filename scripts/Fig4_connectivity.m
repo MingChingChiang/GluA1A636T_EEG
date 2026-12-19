@@ -370,7 +370,7 @@ colNeg = colWT;                           % blue   : Het < WT
 
 for c = 1:nCond
     cond = conditions{c};
-    fig = figure('Units', 'centimeters', 'Position', [2 2 17 12], 'Color', 'w');
+    fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 12], 'Color', 'w');
     tl = tiledlayout(fig, 2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
 
 
@@ -430,7 +430,7 @@ cmDiff = parula(256);
 for c = 1:nCond
     cond = conditions{c};
     R = resArea(resArea.condition == cond, :);
-    fig = figure('Units', 'centimeters', 'Position', [2 2 17 11], 'Color', 'w');
+    fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 11], 'Color', 'w');
     tl = tiledlayout(fig, 2, 3, 'TileSpacing', 'tight', 'Padding', 'compact');
     for b = 1:nBands
         ax = nexttile(tl, b); hold(ax, 'on');
