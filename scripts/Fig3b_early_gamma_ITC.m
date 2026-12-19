@@ -32,13 +32,21 @@
 %   by deterministic subsampling.  If the matched and unmatched estimates
 %   agree, trial count is not driving the result.
 %
-% INPUT   Results/derived/ERP_features_{WT,Het}_{AEP,VEP}.mat
-%           variable "itc" is sessions x 8 channels x 50 freqs x 200 times,
-%           produced by S1_extract_ERP_features.m via EEGLAB newtimef.
+% INPUT   Results/derived/TF_rerun_v2_{WT,Het}_{AEP,VEP}.mat
+%           variable "itc" is sessions x 8 channels x 50 freqs x times x
+%           wavelet settings, produced by S1b_TF_rerun.m.  This script uses
+%           the primary setting C15 (3 cycles at 2 Hz rising to 15 at 100 Hz),
+%           the same values as Fig. 5c, d (Fig3_ERSP_ITC.m), so this table
+%           and the figure agree.  Until 2026-12-18 it read the EEGLAB
+%           newtimef ITC of S1_extract_ERP_features.m (cycles [3 0.5]); that
+%           setting is now a sensitivity analysis (Fig4_TF_robustness.xlsx).
 %
 % OUTPUT  Results/Fig3b_early_gamma_ITC_LMEM.csv
 %         Results/Fig3b_early_gamma_ITC_sessions.csv
 %         Figures/Fig3b_early_gamma_ITC.png / .svg / .pdf
+%         The LMEM table is the source of manuscript Table 2: effect column =
+%         estimate_rawITC, 95% CI = CIlow_atanh / CIhigh_atanh, adjusted p =
+%         adjP (Holm in the confirmatory family), g = hedgesG.
 %
 % Plain top-to-bottom MATLAB: no functions, no callbacks.
 % -------------------------------------------------------------------------
@@ -88,8 +96,11 @@ for iMod = 1:nMod
         genotypes = {'WT', 'Het'};
         gName     = genotypes{iGeno};
 
-        fin = fullfile(dirDerived, sprintf('ERP_features_%s_%s.mat', gName, dsName));
-        S   = load(fin, 'itc', 'tfTimes', 'tfFreqs', 'sessionInfo');
+        fin = fullfile(dirDerived, sprintf('TF_rerun_v2_%s_%s.mat', gName, dsName));
+        S   = load(fin, 'itc', 'tOut', 'freqs', 'sessionInfo', 'vNames');
+        S.itc     = S.itc(:, :, :, :, strcmp(S.vNames, 'C15'));   % primary wavelet setting
+        S.tfTimes = S.tOut * 1000;                                 % s -> ms
+        S.tfFreqs = S.freqs;
 
         % Samples inside the early window.
         tSel = S.tfTimes >= tLo & S.tfTimes <= tHi;

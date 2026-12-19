@@ -30,14 +30,20 @@
 % RUN ORDER
 % ---------
 % Run this script LAST, after every figure script (it reads their outputs).
-% Re-run it whenever an upstream analysis changes, for example after the
-% S1 rerun that drops the all-zero first VEP trial.
+% Re-run it whenever an upstream analysis changes.
+%
+% FIGURE NUMBERS follow manuscript v11 (2026-12-18): Fig2 resting spectra,
+% Fig3 evoked potentials, Fig4 ERSP, Fig5 ITC (c, d early-window gamma ITC),
+% Fig6 connectivity, Table 2 early-window gamma ITC, FigS1 post-stimulation
+% spectra, FigS2 peaks, FigS3 connectivity between stimuli, FigS4 aperiodic
+% slope and level (a, b pre-stimulus; c, d same-day pre vs post).
 %
 % INPUT   Results/derived/prestim_PSD.mat, poststim_raw_PSD.mat,
 %           basal_features.mat, erp_component_features.mat, tf_features.mat,
 %           connectivity_features.mat, session_table.mat,
 %           ERP_features_{WT,Het}_{AEP,VEP}.mat,
 %           TF_rerun_v2_{WT,Het}_{AEP,VEP}.mat
+%         Results/Fig3b_early_gamma_ITC_LMEM.csv (Table 2)
 %         Data/raw/Pre-Stim_Basal/PreStim_Basal_crosscheck.csv (same-day pairs)
 %         Results/*.csv (the statistics tables of the figure scripts)
 %
@@ -110,7 +116,8 @@ ST = ST.T;
 cohortOfAnimal = string(ST.cohort(firstRow));
 
 % =========================================================================
-% FIGURE 2: pre-stimulus resting state (Fig5pre_prestim_basal_PSD.m)
+% FIGURE 2 a-c and SUPPLEMENTARY FIGURE S4 a, b: pre-stimulus resting state
+% (Fig5pre_prestim_basal_PSD.m)
 % =========================================================================
 PRE = load(fullfile(dirDerived, 'prestim_PSD.mat'));
 nPre = numel(PRE.sessName);
@@ -183,7 +190,7 @@ for m = 1:3
         D = [D; T]; %#ok<AGROW>
     end
 end
-j = job0; j.fig = 'Fig2'; j.sheet = 'aperiodic_sessions'; j.data = D; j.keys = {'measure', 'area'};
+j = job0; j.fig = 'FigS4'; j.sheet = 'aperiodic_sessions'; j.data = D; j.keys = {'measure', 'area'};
 j.formula = 'value ~ genotype + (1|animal)';
 j.stats = readtable(fullfile(dirResults, 'Fig5pre_d_aperiodic_LMEM.csv'), 'TextType', 'string');
 j.estCol = 'estimate_Het_minus_WT'; j.statsSheet = 'aperiodic_stats';
@@ -191,7 +198,8 @@ j.prismName = 'aperiodic'; j.prismKeys = {'measure', 'area'};
 jobs(end+1) = j;
 
 % =========================================================================
-% FIGURE 2: same-day pre- vs post-stimulation pairs (Fig5prepost_paired_PSD.m)
+% FIGURE 2 d-f (band power) and SUPPLEMENTARY FIGURE S4 c, d (slope, level):
+% same-day pre- vs post-stimulation pairs (Fig5prepost_paired_PSD.m)
 % The pairs are rebuilt exactly as in that script.
 % =========================================================================
 dirPre = fullfile(dirRaw, 'Pre-Stim_Basal');
@@ -268,17 +276,25 @@ for m = 1:3
     end
 end
 statsPair = readtable(fullfile(dirResults, 'Fig5prepost_A_paired_rawraw_contrasts.csv'), 'TextType', 'string');
-j = job0; j.fig = 'Fig2'; j.sheet = 'prepost_pairs_sessions'; j.data = D; j.keys = {'measure', 'area'};
-j.formula = 'value ~ genotype*block + (1|animal) + (1|day)'; j.contrast = 'G_pre'; j.satter = true;
-j.stats = statsPair(statsPair.contrast == "G_pre", :); j.estCol = 'estimate';
-j.prismName = 'prepost_pairs'; j.prismKeys = {'measure', 'area', 'block'};
-jobs(end+1) = j;
-% the same table, checked a second time on the genotype x block interaction
-j.sheet = ''; j.contrast = 'GxB'; j.stats = statsPair(statsPair.contrast == "GxB", :); j.prismName = '';
-jobs(end+1) = j;
-% all five contrasts in one statistics sheet
-j = job0; j.fig = 'Fig2'; j.check = 'none'; j.stats = statsPair; j.statsSheet = 'prepost_pairs_stats';
-jobs(end+1) = j;
+% band power -> Fig. 2 d-f; slope, offset and level -> Fig. S4 c, d
+pairFig = {'Fig2', 'FigS4'};
+for f = 1:2
+    isBp  = startsWith(D.measure, "bandpower");
+    isBpS = startsWith(statsPair.measure, "bandpower");
+    if f == 2, isBp = ~isBp; isBpS = ~isBpS; end
+    Df = D(isBp, :); Sf = statsPair(isBpS, :);
+    j = job0; j.fig = pairFig{f}; j.sheet = 'prepost_pairs_sessions'; j.data = Df; j.keys = {'measure', 'area'};
+    j.formula = 'value ~ genotype*block + (1|animal) + (1|day)'; j.contrast = 'G_pre'; j.satter = true;
+    j.stats = Sf(Sf.contrast == "G_pre", :); j.estCol = 'estimate';
+    j.prismName = 'prepost_pairs'; j.prismKeys = {'measure', 'area', 'block'};
+    jobs(end+1) = j; %#ok<SAGROW>
+    % the same table, checked a second time on the genotype x block interaction
+    j.sheet = ''; j.contrast = 'GxB'; j.stats = Sf(Sf.contrast == "GxB", :); j.prismName = '';
+    jobs(end+1) = j; %#ok<SAGROW>
+    % all five contrasts in one statistics sheet
+    j = job0; j.fig = pairFig{f}; j.check = 'none'; j.stats = Sf; j.statsSheet = 'prepost_pairs_stats';
+    jobs(end+1) = j; %#ok<SAGROW>
+end
 
 % =========================================================================
 % FIGURE 3 (window means) and SUPPLEMENTARY FIGURE S2 (peaks)
@@ -386,7 +402,8 @@ j.prismName = 'P2_latency'; j.prismKeys = {'area'};
 jobs(end+1) = j;
 
 % =========================================================================
-% FIGURE 4: time-frequency, primary wavelet setting C15 (Fig3_ERSP_ITC.m)
+% FIGURE 4 (ERSP) and FIGURE 5 (ITC): time-frequency, primary wavelet
+% setting C15 (Fig3_ERSP_ITC.m)
 % =========================================================================
 TFF = load(fullfile(dirDerived, 'tf_features.mat'));   % C15 = no file-name suffix
 Dtf = table(); statsTf = table();
@@ -416,13 +433,22 @@ for d = 1:2
     R = addvars(R, repmat(string(ds), height(R), 1), 'Before', 1, 'NewVariableNames', 'dataset');
     statsTf = [statsTf; R]; %#ok<AGROW>
 end
-j = job0; j.fig = 'Fig4'; j.sheet = 'band_area_sessions'; j.data = Dtf; j.keys = {'dataset', 'measure', 'area', 'band'};
-j.formula = 'value ~ genotype + cohort + (1|animal)';
-j.stats = statsTf; j.estCol = 'estimate_Het_minus_WT'; j.statsSheet = 'band_area_stats';
-j.prismName = 'band_area'; j.prismKeys = {'dataset', 'measure', 'area', 'band'};
-jobs(end+1) = j;
+tfFig = {'Fig4', 'Fig5'}; tfMeasure = ["ERSP", "ITC"];
+statsClusters = readtable(fullfile(dirResults, 'Fig3_map_clusters.csv'), 'TextType', 'string');
+for f = 1:2
+    j = job0; j.fig = tfFig{f}; j.sheet = 'band_area_sessions';
+    j.data = Dtf(Dtf.measure == tfMeasure(f), :); j.keys = {'dataset', 'measure', 'area', 'band'};
+    j.formula = 'value ~ genotype + cohort + (1|animal)';
+    j.stats = statsTf(statsTf.measure == tfMeasure(f), :); j.estCol = 'estimate_Het_minus_WT'; j.statsSheet = 'band_area_stats';
+    j.prismName = 'band_area'; j.prismKeys = {'dataset', 'measure', 'area', 'band'};
+    jobs(end+1) = j; %#ok<SAGROW>
+    j = job0; j.fig = tfFig{f}; j.check = 'none';
+    j.stats = statsClusters(statsClusters.measure == tfMeasure(f), :);
+    j.statsSheet = 'map_clusters_stats';
+    jobs(end+1) = j; %#ok<SAGROW>
+end
 
-% (e, f) early-window gamma ITC, C15, rebuilt from the TF_rerun_v2 files
+% Fig. 5c, d and Table 2: early-window gamma ITC, C15, rebuilt from the TF_rerun_v2 files
 earlyWin = struct('AEP', [0 80], 'VEP', [0 140]);
 gammaIdx = find(contains(bandNames, 'amma'));
 Dei = table();
@@ -453,19 +479,21 @@ for d = 1:2
         clear S itcV
     end
 end
-j = job0; j.fig = 'Fig4'; j.sheet = 'early_gamma_ITC_sessions'; j.data = Dei; j.keys = {'dataset', 'area', 'band'};
+j = job0; j.fig = 'Fig5'; j.sheet = 'early_gamma_ITC_sessions'; j.data = Dei; j.keys = {'dataset', 'area', 'band'};
 j.yVar = 'itc_atanh'; j.formula = 'itc_atanh ~ genotype + cohort + (1|animal)';
 j.stats = readtable(fullfile(dirResults, 'Fig3f_early_gamma_ITC.csv'), 'TextType', 'string');
 j.estCol = 'estimate_atanh'; j.statsSheet = 'early_gamma_ITC_stats';
 j.prismName = 'early_gamma_ITC'; j.prismKeys = {'dataset', 'area', 'band'};
 jobs(end+1) = j;
-j = job0; j.fig = 'Fig4'; j.check = 'none';
-j.stats = readtable(fullfile(dirResults, 'Fig3_map_clusters.csv'), 'TextType', 'string');
-j.statsSheet = 'map_clusters_stats';
+% Table 2 (Fig3b_early_gamma_ITC.m): the same contrasts with the raw-ITC
+% estimate and the 95% CI on the atanh scale.  Checked against the Fig. 5c, d
+% statistics in the VALIDATION section below.
+statsT2 = readtable(fullfile(dirResults, 'Fig3b_early_gamma_ITC_LMEM.csv'), 'TextType', 'string');
+j = job0; j.fig = 'Table2'; j.check = 'none'; j.stats = statsT2; j.statsSheet = 'early_gamma_ITC_stats';
 jobs(end+1) = j;
 
 % =========================================================================
-% FIGURE 5 (AEP, VEP) and SUPPLEMENTARY FIGURE S3 (between stimuli)
+% FIGURE 6 (AEP, VEP) and SUPPLEMENTARY FIGURE S3 (between stimuli)
 % Fig4_connectivity.m: band-mean wPLI of each area pair, one value per animal
 % =========================================================================
 CF = load(fullfile(dirDerived, 'connectivity_features.mat'), 'store', 'areaPairIdx', 'areaPairNames');
@@ -473,7 +501,7 @@ statsConn = readtable(fullfile(dirResults, 'Fig4_wPLI_cluster_area.csv'), 'TextT
 areaOfChannel = zeros(1, 8);
 for ch = 1:8, areaOfChannel(ch) = find(strcmp(areaNames, chanArea{ch})); end
 conds = {'AEP', 'VEP', 'Between'};
-condFig = {'Fig5', 'Fig5', 'FigS3'};
+condFig = {'Fig6', 'Fig6', 'FigS3'};
 condWin = {'0 to 500 ms after stimulus onset', '0 to 500 ms after stimulus onset', '-1500 to -100 ms before onset (AEP and VEP sessions pooled)'};
 for c = 1:3
     S = CF.store.(conds{c});
@@ -633,6 +661,20 @@ for a = 1:4
             {'table', 'check', 'contrast', 'nTests', 'nUnmatched', 'maxAbsDiffEstimate', 'maxAbsDiffP', 'pass'})]; %#ok<AGROW>
     end
 end
+% Table 2 must agree with the Fig. 5c, d statistics (same data and model,
+% computed by two scripts; single-precision averaging in a different order
+% leaves differences of the order of 1e-6, hence the looser tolerance)
+statsF5 = readtable(fullfile(dirResults, 'Fig3f_early_gamma_ITC.csv'), 'TextType', 'string');
+dT2 = nan(height(statsT2), 2);
+for r = 1:height(statsT2)
+    row = statsF5.dataset == statsT2.dataset(r) & statsF5.area == statsT2.area(r) & statsF5.band == statsT2.band(r);
+    if sum(row) == 1
+        dT2(r, :) = [abs(statsT2.estimate_atanh(r) - statsF5.estimate_atanh(row)), abs(statsT2.pValue(r) - statsF5.p(row))];
+    end
+end
+valLog = [valLog; table("Table2 / early_gamma_ITC_stats vs Fig5c,d", "crosscheck", "", height(statsT2), ...
+    sum(isnan(dT2(:, 1))), max(dT2(:, 1)), max(dT2(:, 2)), all(~isnan(dT2(:))) && max(dT2(:)) < 1e-4, ...
+    'VariableNames', {'table', 'check', 'contrast', 'nTests', 'nUnmatched', 'maxAbsDiffEstimate', 'maxAbsDiffP', 'pass'})];
 writetable(valLog, fullfile(outDir, 'validation_log.csv'));
 assert(all(valLog.pass), ['Source data do NOT reproduce the published statistics; see ' ...
     fullfile(outDir, 'validation_log.csv') '. Nothing should be sent out.']);
@@ -697,10 +739,10 @@ L{end+1} = '';
 L{end+1} = sprintf('Generated by `scripts/S9_export_source_data.m` on %s. Do not edit by hand: re-run the script.', ...
     char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm')));
 L{end+1} = '';
-L{end+1} = '> **Provisional (2026-12-12).** The evoked-response data still include the all-zero first trial of each visual (VEP) session. After `S1_extract_ERP_features.m` is re-run without it, every VEP-derived value will change: Fig3 and Fig4 rows with dataset VEP, Fig5 `wPLI_VEP`, FigS2 (VEP peaks and `P2_latency`) and FigS3 `wPLI_Between` (which pools VEP sessions). Re-run this script afterwards and replace these files. Fig2, FigS1 and the AEP rows are not affected.';
+L{end+1} = 'Figure and table numbers follow manuscript v11 (2026-12-18). Every evoked-response value excludes the all-zero first trial of each visual (VEP) session, which `S1_extract_ERP_features.m`, `S1b_TF_rerun.m` and `S2_extract_connectivity_spectra.m` drop as a flat trial.';
 L{end+1} = '';
 L{end+1} = '## Files';
-L{end+1} = '- `SourceData_<figure>.xlsx`: one sheet per plotted measure. `*_sessions` / `*_animals` sheets hold the values behind the plot in long format (one row per session, or per animal for connectivity); `*_stats` sheets hold the statistics drawn on the panel.';
+L{end+1} = '- `SourceData_<figure>.xlsx` (and `SourceData_Table2.xlsx`): one sheet per plotted measure. `*_sessions` / `*_animals` sheets hold the values behind the plot in long format (one row per session, or per animal for connectivity); `*_stats` sheets hold the statistics drawn on the panel.';
 L{end+1} = '- `Prism/<figure>_<measure>.csv`: animal means (sessions of one animal averaged), one row per group, one column per animal (`WT_<id>`, `Het_<id>`). In Prism, create a Grouped table with replicate subcolumns and paste the WT columns into data set A and the Het columns into data set B.';
 L{end+1} = '- `SourceData_Metadata.xlsx`: every recording session and the number of sessions per animal.';
 L{end+1} = '- `validation_log.csv`: proof that the exported values reproduce the published statistics (refit of each model; tolerance 1e-6).';
@@ -710,18 +752,20 @@ L{end+1} = 'Every p and q value in the manuscript comes from a linear mixed-effe
 L{end+1} = '';
 L{end+1} = '| Sheet(s) | Model (genotype contrast Het - WT) | Multiple comparisons |';
 L{end+1} = '|---|---|---|';
-L{end+1} = '| Fig2 `bandpower_*`, `aperiodic_*` | `value ~ genotype + (1\|animal)` (all pre-stimulus animals belong to the 2021 cohort, so no cohort term) | BH-FDR within each panel family |';
-L{end+1} = '| Fig2 `prepost_pairs_*` | `value ~ genotype*block + (1\|animal) + (1\|day)`, Satterthwaite df | BH-FDR within each contrast |';
-L{end+1} = '| Fig3 `windowmean_*`, FigS2 `peaks_*`, Fig4 `band_area_*`, FigS1 | `value ~ genotype + cohort + (1\|animal)` | Fig3/Fig4e,f: Holm for the stimulus-receiving area, BH for the rest; others BH-FDR |';
-L{end+1} = '| Fig4 `early_gamma_ITC_*` | `atanh(ITC) ~ genotype + cohort + (1\|animal)` (column `itc_atanh`; `value` is raw ITC) | Holm (AC, VC) / BH (other areas) |';
-L{end+1} = '| Fig5, FigS3 `wPLI_*` | cluster-mass permutation test over frequency on animal means (20 000 shuffles); the sheets give the band mean per animal, the test used the full spectra | BH-FDR within each band |';
+L{end+1} = '| Fig2 `bandpower_*`, FigS4 `aperiodic_*` | `value ~ genotype + (1\|animal)` (all pre-stimulus animals belong to the 2021 cohort, so no cohort term) | BH-FDR within each panel family |';
+L{end+1} = '| Fig2, FigS4 `prepost_pairs_*` | `value ~ genotype*block + (1\|animal) + (1\|day)`, Satterthwaite df | BH-FDR within each contrast |';
+L{end+1} = '| Fig3 `windowmean_*`, FigS2 `peaks_*`, Fig4 and Fig5 `band_area_*`, FigS1 | `value ~ genotype + cohort + (1\|animal)` | Fig3 window means: Holm for the stimulus-receiving area, BH for the rest; others BH-FDR |';
+L{end+1} = '| Fig5 `early_gamma_ITC_*`, Table2 | `atanh(ITC) ~ genotype + cohort + (1\|animal)` (column `itc_atanh`; `value` is raw ITC) | Holm (AC for sound, VC for light) / BH (other areas) |';
+L{end+1} = '| Fig6, FigS3 `wPLI_*` | cluster-mass permutation test over frequency on animal means (20 000 shuffles); the sheets give the band mean per animal, the test used the full spectra | BH-FDR within each band |';
 L{end+1} = '';
 L{end+1} = '## Panels';
-L{end+1} = '- **Fig2** (pre-stimulus resting state; panel letters follow the layout as of commit da9287b and will change when the new layout is chosen): `bandpower_allch` = genotype effect on band power, all channels; `bandpower_area` = band x area t map; `aperiodic` = 1/f slope and level at 55 Hz per area (offset for reference); `prepost_pairs` = same-day pre vs post (band power, all channels; slope and level per area).';
-L{end+1} = '- **Fig3**: `windowmean` = fixed-window mean potentials (forest plots and the per-mouse panels); `*_timeresolved_stats` = the shaded significant time points on the traces.';
-L{end+1} = '- **Fig4** (wavelet 3 to 15 cycles, the primary setting): `band_area` = ERSP and ITC band x area summaries in the evoked window; `early_gamma_ITC` = early-window gamma ITC; `map_clusters_stats` = the cluster outlines on the time-frequency maps.';
-L{end+1} = '- **Fig5**: `wPLI_AEP`, `wPLI_VEP` = area-pair wPLI during stimulation. **FigS3**: `wPLI_Between` = between stimuli.';
-L{end+1} = '- **FigS1** (post-stimulation resting state): as Fig2 `bandpower_*` and `aperiodic_*`.';
+L{end+1} = '- **Fig2** (resting state): `bandpower_allch` (b) = genotype effect on band power, all channels; `bandpower_area` (c) = band x area t map; `prepost_pairs` (d-f) = same-day pre vs post band power, all channels.';
+L{end+1} = '- **Fig3**: `windowmean` = fixed-window mean potentials (b, d forest plots; e, f per-mouse box plots); `*_timeresolved_stats` = the shaded significant time points on the traces (a, c).';
+L{end+1} = '- **Fig4** (ERSP) and **Fig5** (ITC), wavelet 3 to 15 cycles (the primary setting): `band_area` = band x area summaries in the evoked window (Fig4 a, b; Fig5 a, b); `map_clusters_stats` = the cluster outlines on the time-frequency maps. Fig5 `early_gamma_ITC` (c, d) = early-window gamma ITC.';
+L{end+1} = '- **Table2**: `early_gamma_ITC_stats` = the statistics printed in Table 2 (effect = `estimate_rawITC`; 95% CI = `CIlow_atanh` to `CIhigh_atanh`, atanh scale; adjusted p = `adjP`; `hedgesG`). The per-session values are in SourceData_Fig5.xlsx, sheet `early_gamma_ITC_sessions`.';
+L{end+1} = '- **Fig6**: `wPLI_AEP` (a, b), `wPLI_VEP` (c, d) = area-pair wPLI during stimulation. **FigS3**: `wPLI_Between` = between stimuli.';
+L{end+1} = '- **FigS1** (post-stimulation resting state): as Fig2 `bandpower_*` and FigS4 `aperiodic_*`.';
+L{end+1} = '- **FigS4**: `aperiodic` (a, b) = pre-stimulus 1/f slope and level at 55 Hz per area (offset for reference); `prepost_pairs` (c, d) = same-day pre vs post slope and level per area.';
 L{end+1} = '- **FigS2**: `peaks` = peak amplitude and latency of each component; `P2_latency` = visual P2 latency per session and the window-edge summary.';
 L{end+1} = '';
 L{end+1} = '## Units';
