@@ -40,14 +40,16 @@
 %   BH-FDR across the 6 bands, and across the 12 area x aperiodic cells,
 %   separately for each contrast.
 %
-% Outputs: Figures/Fig5prepost_paired_PSD.png/.svg/.pdf,
-%          Figures/Fig2/Fig2d1-d4, e, f .svg/.png (final letters, 2026-12-19;
-%          earlier f1-f4, g, h): analysis A as single
-%          panels of manuscript Fig. 2 (2026-11-22 revision: the same-day
-%          pre vs post comparison moved from Additional file 1 into Fig. 2;
-%          panels a-e come from Fig5pre_prestim_basal_PSD.m).  Earlier
-%          files of these panels are first moved to Figures/Fig2/archive/<timestamp>/.
-%          Results/Fig5prepost_*.csv, Results/derived/poststim_raw_PSD.mat
+% Every contrast row also carries its t value (estimate / SE, tested on the
+% Satterthwaite df given in the table) and the animals and sessions per
+% genotype and block, as the journal asks (2026-12-19).
+%
+% Outputs: Results/Fig5prepost_*.csv, Results/derived/poststim_raw_PSD.mat,
+%          Results/derived/plotdata_Fig2def.mat (what the plot script draws).
+%
+% STATISTICS AND PLOTTING ARE SEPARATE SCRIPTS (2026-12-19).  This script
+% computes every number; Fig5prepost_paired_PSD_plot.m draws Fig. 2 d-f
+% (analysis A) from the saved results in seconds.
 % -------------------------------------------------------------------------
 clear; clc; close all;
 run(fullfile(fileparts(mfilename('fullpath')), 'config_project.m'));
@@ -112,6 +114,14 @@ TA = table([pairGeno; pairGeno], [pairAnimal; pairAnimal], [pairDay; pairDay], .
 TA = prepTable(TA);
 [bpA, apA] = spectralMeasures(LA, faxis, bandEdges, areaChannels, areaNames, fc);
 resA = runContrasts(TA, bpA, apA, 'y ~ genotype*block + (1|animal) + (1|day)', true, bandNames, areaNames, apNames);
+% Sample size of analysis A (journal requirement, 2026-12-19): animals and
+% sessions per genotype in each block, added to every row of the table.
+resA.nAnimals_WT  = repmat(numel(unique(TA.animal(TA.genotype == 'WT'))),  height(resA), 1);
+resA.nAnimals_Het = repmat(numel(unique(TA.animal(TA.genotype == 'Het'))), height(resA), 1);
+resA.nSessionsPre_WT   = repmat(sum(TA.genotype == 'WT'  & TA.block == 'pre'),  height(resA), 1);
+resA.nSessionsPre_Het  = repmat(sum(TA.genotype == 'Het' & TA.block == 'pre'),  height(resA), 1);
+resA.nSessionsPost_WT  = repmat(sum(TA.genotype == 'WT'  & TA.block == 'post'), height(resA), 1);
+resA.nSessionsPost_Het = repmat(sum(TA.genotype == 'Het' & TA.block == 'post'), height(resA), 1);
 writetable(resA, fullfile(dirResults, 'Fig5prepost_A_paired_rawraw_contrasts.csv'));
 
 % ---- 4. Analysis B: all pre sessions vs Fig. 5 post spectra --------------
@@ -135,6 +145,14 @@ fprintf('Analysis B: %d pre sessions (%d animals), %d Fig. 5 post sessions (%d a
     numel(PRE.animalID), numel(unique(PRE.animalID)), sum(keepPost), numel(unique(preAnimalOfPost)));
 [bpB, apB] = spectralMeasures(LB, faxis, bandEdges, areaChannels, areaNames, fc);
 resB = runContrasts(TB, bpB, apB, 'y ~ genotype*block + (1|animal)', false, bandNames, areaNames, apNames);
+% Sample size of analysis B (journal requirement, 2026-12-19): animals and
+% sessions per genotype in each block, added to every row of the table.
+resB.nAnimals_WT  = repmat(numel(unique(TB.animal(TB.genotype == 'WT'))),  height(resB), 1);
+resB.nAnimals_Het = repmat(numel(unique(TB.animal(TB.genotype == 'Het'))), height(resB), 1);
+resB.nSessionsPre_WT   = repmat(sum(TB.genotype == 'WT'  & TB.block == 'pre'),  height(resB), 1);
+resB.nSessionsPre_Het  = repmat(sum(TB.genotype == 'Het' & TB.block == 'pre'),  height(resB), 1);
+resB.nSessionsPost_WT  = repmat(sum(TB.genotype == 'WT'  & TB.block == 'post'), height(resB), 1);
+resB.nSessionsPost_Het = repmat(sum(TB.genotype == 'Het' & TB.block == 'post'), height(resB), 1);
 writetable(resB, fullfile(dirResults, 'Fig5prepost_B_allpre_vs_Fig5post_contrasts.csv'));
 
 % ---- 5. Fig. 5 itself, re-expressed with the level at 55 Hz ---------------
@@ -144,6 +162,7 @@ F5 = load(fullfile(dirDerived, 'basal_features.mat'));
 g5 = categorical(F5.Tb.genotype, {'WT','Het'}); c5 = categorical(F5.Tb.cohort); a5 = categorical(F5.Tb.animal);
 res5 = table('Size', [12 6], 'VariableTypes', {'string','string','double','double','double','double'}, ...
     'VariableNames', {'measure','area','estimate_Het_minus_WT','CI_low','CI_high','p'});
+res5.tStat = nan(12, 1); res5.df = nan(12, 1);     % added 2026-12-19 (journal requirement)
 r = 0;
 for a = 1:4
     lev = F5.apOffsetArea(:, a) + F5.apSlopeArea(:, a) * log10(fc);
@@ -156,8 +175,13 @@ for a = 1:4
         res5.estimate_Het_minus_WT(r) = lme.Coefficients.Estimate(row);
         res5.CI_low(r) = lme.Coefficients.Lower(row); res5.CI_high(r) = lme.Coefficients.Upper(row);
         res5.p(r) = lme.Coefficients.pValue(row);
+        res5.tStat(r) = lme.Coefficients.tStat(row); res5.df(r) = lme.Coefficients.DF(row);
     end
 end
+res5.nAnimals_WT   = repmat(numel(unique(a5(g5 == 'WT'))),  12, 1);
+res5.nAnimals_Het  = repmat(numel(unique(a5(g5 == 'Het'))), 12, 1);
+res5.nSessions_WT  = repmat(sum(g5 == 'WT'),  12, 1);
+res5.nSessions_Het = repmat(sum(g5 == 'Het'), 12, 1);
 writetable(res5, fullfile(dirResults, 'Fig5prepost_Fig5_level55_decomposition.csv'));
 fprintf('\nFig. 5 (all animals), aperiodic genotype effects incl. level at %.0f Hz:\n', fc); disp(res5)
 
@@ -173,255 +197,9 @@ for analysis = 1:2
     end
 end
 
-% ---- 7. Figure (analysis A) ----------------------------------------------
-fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 21], 'Color', 'w');
-tl = tiledlayout(fig, 4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
-[animA, ~, aiA] = unique(TA.animal, 'stable');                     % animal index per row
-nAnA = numel(animA);
-animGeno = strings(nAnA, 1);
-for k = 1:nAnA, animGeno(k) = string(TA.genotype(find(aiA == k, 1))); end
-blk = {'pre', 'post'}; lineStyle = {'-', '--'};
-fDraw = faxis >= 1 & faxis <= 100;
-for a = 1:4
-    ax = nexttile(tl, a); hold(ax, 'on');
-    chs = areaChannels.(areaNames{a});
-    sessArea = squeeze(mean(LA_display(:, chs, :), 2));
-    h = gobjects(1, 4); n = 0;
-    for g = 1:2
-        for bI = 1:2
-            sel = find(animGeno == genoNames{g});
-            M = nan(numel(sel), numel(faxis));
-            for k = 1:numel(sel)
-                M(k, :) = mean(sessArea(aiA == sel(k) & TA.block == blk{bI}, :), 1);
-            end
-            n = n + 1;
-            % 2026-12-19 meeting: stronger contrast between the two blocks.
-            % pre = solid line in the genotype colour; post = dashed line in a
-            % light tint of the same colour, so the blocks differ in both
-            % line style and lightness.
-            if bI == 1, lc = genoColors(g, :); else, lc = 0.45 * genoColors(g, :) + 0.55; end
-            h(n) = plot(ax, faxis(fDraw), mean(M(:, fDraw), 1), lineStyle{bI}, 'Color', lc, 'LineWidth', 1.1);
-        end
-    end
-    set(ax, 'XLim', [1 100], 'XTick', 0:20:100, 'YLim', [-1 2.6]);
-    title(ax, areaNames{a});
-    if a >= 3, xlabel(ax, 'Frequency (Hz)'); end
-    if mod(a, 2) == 1, ylabel(ax, 'log_{10} power (\muV^2/Hz)'); end
-    if a == 4     % key on the VC panel (2026-12-19 meeting: every WT/Het key sits on the VC panel)
-        legend(ax, h, {sprintf('WT pre (n=%d)', sum(animGeno == "WT")), 'WT post', ...
-            sprintf('Het pre (n=%d)', sum(animGeno == "Het")), 'Het post'}, 'Location', 'northeast', 'Box', 'off');
-    end
-    if a == 1, panelLetter(fig, ax, 'a'); end
-    axA(a) = ax;                                        %#ok<SAGROW> % kept for the single-panel export
-end
-
-% (b) Het - WT band power before and after stimulation
-ax = nexttile(tl, 5); hold(ax, 'on');
-% 2026-12-19 meeting: frequency bands on the x axis (delta left).  Colours
-% made consistent with panels b and d: the Het - WT difference is magenta
-% (as in Fig. 2b); pre = filled magenta circle, post = open circle in the
-% light magenta tint used for the post spectra of panel d.
-xPos = 1:nBands; off = [-0.15 0.15];
-cPrePost = [colHet; 0.45 * colHet + 0.55]; mFace = {colHet, 'w'};
-hb = gobjects(1, 2);
-for c = 1:2
-    S = resA(resA.contrast == showC{c} & resA.area == "all", :);
-    hb(c) = errorbar(ax, xPos + off(c), S.estimate, S.estimate - S.CI_low, S.CI_high - S.estimate, 'o', ...
-        'Color', cPrePost(c, :), 'MarkerFaceColor', mFace{c}, 'MarkerEdgeColor', colHet, 'MarkerSize', 4, 'LineWidth', 1, 'CapSize', 2);
-end
-SI = resA(resA.contrast == "GxB" & resA.area == "all", :);
-set(ax, 'YLim', [-0.85 0.40]);
-for b = 1:nBands
-    text(ax, xPos(b), 0.30, sprintf('q_{GxB}=%.2f', SI.q_FDR(b)), 'FontSize', 6, ...
-        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle');
-end
-yline(ax, 0, 'k:');
-set(ax, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.5 nBands+0.5]);
-ylabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Genotype effect, all channels');
-legend(ax, hb, {'pre', 'post'}, 'Location', 'southeast', 'Box', 'off');
-panelLetter(fig, ax, 'b');
-axB = ax;
-
-% (c) post - pre change in band power within each genotype
-ax = nexttile(tl, 6); hold(ax, 'on');
-cs = {'B_WT', 'B_Het'}; hc = gobjects(1, 2);
-for c = 1:2
-    S = resA(resA.contrast == cs{c} & resA.area == "all", :);
-    hc(c) = errorbar(ax, xPos + off(c), S.estimate, S.estimate - S.CI_low, S.CI_high - S.estimate, 'o', ...
-        'Color', genoColors(c, :), 'MarkerFaceColor', genoColors(c, :), 'MarkerSize', 4, 'LineWidth', 1, 'CapSize', 2);
-end
-yline(ax, 0, 'k:');
-set(ax, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.5 nBands+0.5]);
-ylabel(ax, 'post - pre, log_{10} power (95% CI)'); title(ax, 'Change after stimulation, all channels');
-legend(ax, hc, genoNames, 'Location', 'southeast', 'Box', 'off');
-panelLetter(fig, ax, 'c');
-axC = ax;
-
-% (d, e) slope and level at 55 Hz per area: animal means, pre -> post.
-% 2026-12-10: a Tukey box plot (as Fig. 2d, e) for each genotype x block,
-% with each animal's pre and post values joined by a thin line.
-apShow = [1 3];
-boxW = 0.14;                                        % box width (x units)
-for m = 1:2
-    ax = nexttile(tl, 6 + m); hold(ax, 'on');
-    vals = apA.(apNames{apShow(m)});                                % rows x 4 areas
-    allPP = [];                                                     % animal means, for the y range
-    for a = 1:4
-        for g = 1:2
-            sel = find(animGeno == genoNames{g});
-            col = genoColors(g, :);
-            xc = a + (g - 1.5) * 0.4 + [-0.09 0.09];                % pre, post
-            pp = nan(numel(sel), 2);
-            for k = 1:numel(sel)
-                for bI = 1:2, pp(k, bI) = mean(vals(aiA == sel(k) & TA.block == blk{bI}, a)); end
-            end
-            allPP = [allPP; pp(:)]; %#ok<AGROW>
-            for bI = 1:2
-                v = pp(:, bI);
-                % Tukey box plot: quartiles, median, and whiskers to the most extreme
-                % animal within 1.5 x IQR of the box
-                qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
-                pc = [min(v(v >= qs(1) - 1.5 * iq)), qs, max(v(v <= qs(3) + 1.5 * iq))];
-                plot(ax, xc(bI) * [1 1], pc([1 2]), '-', 'Color', col, 'LineWidth', 0.8);
-                plot(ax, xc(bI) * [1 1], pc([4 5]), '-', 'Color', col, 'LineWidth', 0.8);
-                plot(ax, xc(bI) + boxW/4*[-1 1], [pc(1) pc(1)], '-', 'Color', col, 'LineWidth', 0.8);
-                plot(ax, xc(bI) + boxW/4*[-1 1], [pc(5) pc(5)], '-', 'Color', col, 'LineWidth', 0.8);
-                patch(ax, xc(bI) + boxW/2*[-1 1 1 -1], [pc(2) pc(2) pc(4) pc(4)], col, ...
-                    'FaceAlpha', 0.15, 'EdgeColor', col, 'LineWidth', 0.8);
-                plot(ax, xc(bI) + boxW/2*[-1 1], [pc(3) pc(3)], '-', 'Color', col, 'LineWidth', 1.6);
-            end
-            % each animal: pre (filled) joined to post (open)
-            for k = 1:numel(sel)
-                plot(ax, xc, pp(k, :), '-', 'Color', [col 0.35], 'LineWidth', 0.5);
-            end
-            scatter(ax, xc(1) * ones(numel(sel), 1), pp(:, 1), 9, col, 'filled', 'MarkerFaceAlpha', 0.6);
-            scatter(ax, xc(2) * ones(numel(sel), 1), pp(:, 2), 9, col, 'MarkerEdgeAlpha', 0.8);
-        end
-    end
-    yR = range(allPP);
-    for a = 1:4
-        S = resA(resA.contrast == "GxB" & resA.measure == apNames{apShow(m)} & resA.area == areaNames{a}, :);
-        text(ax, a, max(allPP) + 0.10 * yR, sprintf('q_{GxB}=%.2f', S.q_FDR), 'HorizontalAlignment', 'center', 'FontSize', 6);
-    end
-    set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'XLim', [0.4 4.6], 'TickDir', 'out', ...
-        'YLim', [min(allPP) - 0.06 * yR, max(allPP) + 0.20 * yR]);
-    title(ax, apLabels{apShow(m)});
-    xlabel(ax, 'filled = pre, open = post; box = 25-75%, line = median, whiskers = 1.5 x IQR');
-    ylabel(ax, apLabels{apShow(m)});
-    panelLetter(fig, ax, char('c' + m));
-    axDE(m) = ax;                                       %#ok<SAGROW>
-end
-title(tl, 'Same animal, same day: resting state before vs after stimulation', 'FontWeight', 'bold', 'FontSize', 10);
-
-% ---- 8. Export ------------------------------------------------------------
-% Never overwrite earlier figures.  Figures/Fig2 is shared with
-% Fig5pre_prestim_basal_PSD.m (panels a-c), so only the files of THIS
-% script's panels (d1-d4, e, f) and its whole-figure files are archived.
-panelDir = fullfile(dirFigures, 'Fig2');
-if ~exist(panelDir, 'dir'), mkdir(panelDir); end
-% Layout grid of the assembled Fig. 2 (2026-12-12), continuing the grid of
-% Fig5pre_prestim_basal_PSD.m (rows 1-2, panels a-e).  Every panel is exported
-% at exactly the size of its cell; compose_figures.m places the cells without
-% scaling.  Panels of one row share the cell height and bottom/top margins.
-%   row 3: f1-f4    4 x 4.575 cm wide, 3.4 cm tall
-%   row 4: g h i j  5.0 + 3.6 + 4.85 + 4.85 cm wide, 4.2 cm tall
-%   g and h share their band rows, so h shows no band names (they sit in g),
-%   and h needs no WT/Het key (the colours are keyed in a1 and f1).
-% Columns: {axes, file name, cell [width height] cm,
-%           axes margins [left bottom right top] cm, keep y label, keep legend}
-cellF = [4.575 3.4]; marginF = [0.95 0.75 0.30 0.40];
-% 2026-12-19: g and h have the bands on the x axis; the pre/post key sits in
-% g, the WT/Het key on the VC spectra (f4).  The 1/f panels i and j are no
-% longer exported (1/f removed from the article on 2026-12-19); their
-% earlier files are still archived below.
-% 2026-12-19 final letters: spectra d1-d4, genotype effect e, post - pre f
-panelList = {axA(1), 'Fig2d1', cellF, marginF, true,  false; ...
-             axA(2), 'Fig2d2', cellF, marginF, false, false; ...
-             axA(3), 'Fig2d3', cellF, marginF, false, false; ...
-             axA(4), 'Fig2d4', cellF, marginF, false, true; ...
-             axB,     'Fig2e', [8.00 4.6], [1.30 1.05 0.15 0.45], true,  true; ...
-             axC,     'Fig2f', [8.00 4.6], [1.30 1.05 0.15 0.45], true,  false};
-oldFiles = [dir(fullfile(dirFigures, 'Fig5prepost_paired_PSD.*')); ...
-            dir(fullfile(panelDir, 'Fig2i.*')); dir(fullfile(panelDir, 'Fig2j.*')); ...
-            dir(fullfile(panelDir, 'Fig2h_legend_tr.*')); ...
-            dir(fullfile(panelDir, 'Fig2f1.*')); dir(fullfile(panelDir, 'Fig2f2.*')); dir(fullfile(panelDir, 'Fig2f3.*')); dir(fullfile(panelDir, 'Fig2f4.*')); ...
-            dir(fullfile(panelDir, 'Fig2g.*')); dir(fullfile(panelDir, 'Fig2h.*'))];   % earlier letters
-for k = 1:size(panelList, 1)
-    oldFiles = [oldFiles; dir(fullfile(panelDir, [panelList{k, 2} '.png'])); dir(fullfile(panelDir, [panelList{k, 2} '.svg']))]; %#ok<AGROW>
-end
-if ~isempty(oldFiles)
-    archiveDir = fullfile(panelDir, 'archive', char(datetime('now', 'Format', 'yyyyMMdd_HHmmss')));
-    if ~exist(archiveDir, 'dir'), mkdir(archiveDir); end
-    for k = 1:numel(oldFiles), movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir); end
-    fprintf('%d earlier files moved to %s\n', numel(oldFiles), archiveDir);
-end
-
-figPos = get(fig, 'Position');
-set(fig, 'PaperUnits', 'centimeters', 'PaperSize', figPos(3:4), 'PaperPosition', [0 0 figPos(3:4)]);
-print(fig, fullfile(dirFigures, 'Fig5prepost_paired_PSD.png'), '-dpng', sprintf('-r%d', figDPI));
-print(fig, fullfile(dirFigures, 'Fig5prepost_paired_PSD.svg'), '-dsvg');
-print(fig, fullfile(dirFigures, 'Fig5prepost_paired_PSD.pdf'), '-dpdf');
-fprintf('Figure saved to %s\n', dirFigures);
-
-% Every subplot on its own, as SVG and PNG, at the size of its grid cell.
-% Same style rules as Fig5pre_prestim_basal_PSD.m (Nature Portfolio figure
-% guide): Arial, all text 7 pt or smaller, 0.5 pt axes with outward ticks.
-% Panel letters (8 pt bold) are added by compose_figures.m.
-for k = 1:size(panelList, 1)
-    ax = panelList{k, 1}; cellCm = panelList{k, 3}; mg = panelList{k, 4}; name = panelList{k, 2};
-    objs = ax;
-    if ~isempty(ax.Legend) && panelList{k, 6}, objs = [objs ax.Legend]; end %#ok<AGROW>
-    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 cellCm]);
-    if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
-    copyobj(objs, f2);
-    ax2 = findobj(f2, 'Type', 'axes');
-    % (1) one font and one size for every label, tick and title
-    set(ax2, 'FontName', 'Arial', 'FontSize', 7, 'TitleFontSizeMultiplier', 1, 'LabelFontSizeMultiplier', 1);
-    % (2) thin axis lines and outward ticks
-    set(ax2, 'LineWidth', 0.5, 'TickDir', 'out', 'TickLength', [0.02 0.02]);
-    % (3) data lines 25 % thinner, because the panel is printed smaller than before
-    hasWidth = findobj(ax2, '-property', 'LineWidth');
-    hasWidth(hasWidth == ax2) = [];
-    for h = 1:numel(hasWidth), hasWidth(h).LineWidth = 0.75 * hasWidth(h).LineWidth; end
-    % (4) text drawn inside the axes (q labels): 6.5-7 pt.  The q labels are
-    %     the genotype x block interaction; "GxB" moves to the caption, which
-    %     keeps the four labels of panels i, j from running into each other.
-    txt = findobj(ax2, 'Type', 'text');
-    for t = 1:numel(txt)
-        txt(t).FontName = 'Arial'; txt(t).FontSize = min(max(txt(t).FontSize, 6.5), 7);
-        txt(t).String = strrep(txt(t).String, 'q_{GxB}=', 'q=');
-    end
-    % (5) axis labels: spectra all get an x label; only the leftmost panel of a
-    %     row keeps its y label; the box-plot key moves to the caption
-    if startsWith(name, 'Fig2d')     % headroom above the spectra for the 2 x 2 key
-        xlabel(ax2, 'Frequency (Hz)'); ylabel(ax2, 'log_{10} power (\muV^2/Hz)'); ylim(ax2, [-1 3.2]);
-    end
-    if ~panelList{k, 5}, ylabel(ax2, ''); end
-    if any(strcmp(name, {'Fig2i', 'Fig2j'})), xlabel(ax2, ''); end
-    % shorter titles and labels for the small panels; "95% CI" goes in the caption
-    if strcmp(name, 'Fig2e')
-        title(ax2, 'Genotype effect'); ylabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
-        set(ax2, 'XTickLabelRotation', 0, 'YTick', -0.8:0.2:0.4);
-    end
-    if strcmp(name, 'Fig2f')
-        title(ax2, ['Post ' char(8722) ' pre change']); ylabel(ax2, ['post ' char(8722) ' pre (log_{10} power)']);
-        set(ax2, 'XTickLabelRotation', 0, 'YLim', [-0.15 0.15], 'YTick', -0.15:0.05:0.15);
-    end
-    % (6) the axes box sits at fixed margins inside the cell
-    set(ax2, 'Units', 'centimeters', 'Position', [mg(1) mg(2) cellCm(1)-mg(1)-mg(3) cellCm(2)-mg(2)-mg(4)]);
-    lg = findobj(f2, 'Type', 'legend');
-    set(lg, 'FontName', 'Arial', 'FontSize', 7, 'ItemTokenSize', [12 8]);
-    if strcmp(name, 'Fig2d4')    % 2 x 2 key, clear of the spectra; n per genotype is in the a4 key (same mice)
-        set(lg, 'String', {'WT pre', 'WT post', 'Het pre', 'Het post'}, 'NumColumns', 1, ...
-            'ItemTokenSize', [9 6], 'Location', 'northeast');
-    end
-    if strcmp(name, 'Fig2e'),  set(lg, 'ItemTokenSize', [9 6], 'Location', 'southeast'); end   % the empty corner of e
-    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', cellCm, 'PaperPosition', [0 0 cellCm]);
-    print(f2, fullfile(panelDir, [name '.png']), '-dpng', sprintf('-r%d', figDPI));
-    print(f2, fullfile(panelDir, [name '.svg']), '-dsvg');
-    close(f2);
-end
-fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDir);
+% ---- 7. Save what the figure script needs --------------------------------
+save(fullfile(dirDerived, 'plotdata_Fig2def.mat'), 'faxis', 'LA_display', 'TA', 'resA');
+fprintf('\nStatistics written to Results/; now run Fig5prepost_paired_PSD_plot.m to draw Fig. 2 d-f.\n');
 
 % =========================================================================
 function T = prepTable(T)
@@ -483,6 +261,9 @@ for c = cNames
         res.q_FDR(idx) = q;
     end
 end
+% t = estimate / SE of the contrast (its square is the F that coefTest
+% tests); kept after q_FDR so the earlier columns keep their order
+res = movevars(res, 'tStat', 'After', 'q_FDR');
 end
 
 function rows = fitOne(T, y, formula, cNames, measure, area)
@@ -502,8 +283,8 @@ for c = 1:numel(cNames)
     se  = sqrt(h * lme.CoefficientCovariance * h');
     [p, ~, ~, df] = coefTest(lme, h, 0, 'DFMethod', 'satterthwaite');
     tc = tinv(0.975, df);
-    rows{c} = table(measure, area, string(cNames{c}), est, est - tc*se, est + tc*se, df, p, ...
-        'VariableNames', {'measure','area','contrast','estimate','CI_low','CI_high','df','p'});
+    rows{c} = table(measure, area, string(cNames{c}), est, est - tc*se, est + tc*se, df, p, est / se, ...
+        'VariableNames', {'measure','area','contrast','estimate','CI_low','CI_high','df','p','tStat'});
 end
 rows = vertcat(rows{:});
 rows = {rows};
@@ -547,13 +328,4 @@ P = oneSided(P); Pn = oneSided(Pn);
 logP  = permute(log10(P(keepF, :)), [3 2 1]);
 logPn = permute(log10(Pn(keepF, :)), [3 2 1]);
 fracRej = mean(~good);
-end
-
-function panelLetter(fig, ax, letter)
-drawnow;
-pos = get(ax, 'Position');
-annotation(fig, 'textbox', ...
-    [max(pos(1) - 0.055, 0.005), min(pos(2) + pos(4) + 0.012, 0.975), 0.04, 0.02], ...
-    'String', letter, 'FontWeight', 'bold', 'FontSize', 11, ...
-    'EdgeColor', 'none', 'HorizontalAlignment', 'left', 'VerticalAlignment', 'middle');
 end
