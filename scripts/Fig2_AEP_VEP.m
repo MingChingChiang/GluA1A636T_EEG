@@ -309,33 +309,37 @@ for d = 1:2
     % its name in bold; the other areas are grey.  Window blocks are
     % separated by a wider gap (gapW rows) and named above each block.
     recvArea = struct('AEP', 'AC', 'VEP', 'VC');
-    nW = size(WS.lims, 1); gapW = 1.6;
-    % rows top to bottom: 4 areas per window, one unit apart, plus an extra
-    % gap of gapW rows between windows
-    yPos = (4*nW + gapW*(nW-1)) - (0:4*nW-1) - gapW * floor((0:4*nW-1) / 4);
+    % 2026-12-19 (later note): the plot is turned by 90 degrees, so the areas
+    % run along the x axis and the Het - WT difference is on the y axis.
+    nW = size(WS.lims, 1); gapW = 0.9;
+    % x positions: 4 areas per window, one unit apart, plus an extra gap of
+    % gapW units between windows
+    xPosW = (1:4*nW) + gapW * floor((0:4*nW-1) / 4);
     i = 0; tickLab = cell(1, 4 * nW);
     for w = 1:nW
         for a = 1:4
             i = i + 1;
             if strcmp(areaNames{a}, recvArea.(dataset)), cA = [0 0 0]; tickLab{i} = ['\bf' areaNames{a}];
             else, cA = [0.60 0.60 0.60]; tickLab{i} = areaNames{a}; end
-            errorbar(axW, WS.est(a, w), yPos(i), WS.est(a, w) - WS.lo(a, w), WS.hi(a, w) - WS.est(a, w), ...
-                'horizontal', 'o', 'Color', cA, 'MarkerFaceColor', cA, ...
-                'MarkerSize', 3.5, 'LineWidth', 0.9, 'CapSize', 2);
+            errorbar(axW, xPosW(i), WS.est(a, w), WS.est(a, w) - WS.lo(a, w), WS.hi(a, w) - WS.est(a, w), ...
+                'o', 'Color', cA, 'MarkerFaceColor', cA, ...
+                'MarkerSize', 3.5, 'LineWidth', 0.9, 'CapSize', 3);
             % Significance stars are added in step 7, once the correction
             % has been applied across both modalities together.
         end
     end
-    xline(axW, 0, 'k:');
-    xlW = xlim(axW);
+    yline(axW, 0, 'k:');
+    % y range with room above the highest CI for the stars and window names
+    yLo = min(WS.lo(:)); yHi = max(WS.hi(:)); ySpan = yHi - yLo;
+    ylW = [yLo - 0.08*ySpan, yHi + 0.30*ySpan];
     for w = 1:nW
-        text(axW, xlW(1), yPos((w-1)*4 + 1) + 0.75, strrep(WS.names{w}, 'Mean', ''), ...
-            'FontWeight', 'bold', 'FontSize', 7, 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom');
+        text(axW, mean(xPosW((w-1)*4 + (1:4))), ylW(2), strrep(WS.names{w}, 'Mean', ''), ...
+            'FontWeight', 'bold', 'FontSize', 7, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'Clipping', 'off');
+        if w < nW, xline(axW, xPosW(w*4) + 0.5 + gapW/2, 'Color', [0.85 0.85 0.85]); end
     end
-    [ySorted, ord] = sort(yPos);
-    set(axW, 'YTick', ySorted, 'YTickLabel', tickLab(ord), 'TickLabelInterpreter', 'tex', ...
-        'YLim', [0.4, max(yPos) + 1.3], 'FontSize', 7);
-    xlabel(axW, 'Het - WT mean potential (\muV, 95% CI)', 'FontSize', 7);
+    set(axW, 'XTick', xPosW, 'XTickLabel', tickLab, 'TickLabelInterpreter', 'tex', 'XTickLabelRotation', 0, ...
+        'XLim', [0.4, max(xPosW) + 0.6], 'YLim', ylW, 'FontSize', 7, 'TickDir', 'out', 'Box', 'off');
+    ylabel(axW, {'Het - WT mean potential', '(\muV, 95% CI)'}, 'FontSize', 7);
     text(axW, -0.06, 1.04, char('b' + 2*(d-1)), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
 
 
@@ -372,17 +376,18 @@ for i = 1:m, k = kSec(i,:); winStore.(datasets{k(1)}).adjP(k(2),k(3)) = tmp(i); 
 for d = 1:2
     WS = winStore.(datasets{d});
     axW = axWin(d); hold(axW, 'on');
-    nW = numel(WS.names); gapW = 1.6;
-    % rows top to bottom: 4 areas per window, one unit apart, plus an extra
-    % gap of gapW rows between windows
-    yPos = (4*nW + gapW*(nW-1)) - (0:4*nW-1) - gapW * floor((0:4*nW-1) / 4);
+    nW = numel(WS.names); gapW = 0.9;
+    % the same x positions as in step 6a
+    xPosW = (1:4*nW) + gapW * floor((0:4*nW-1) / 4);
+    ySpan = max(WS.hi(:)) - min(WS.lo(:));
     i = 0;
     for w = 1:numel(WS.names)
         for a = 1:4
             i = i + 1;
             if WS.adjP(a,w) < 0.001, st = '***'; elseif WS.adjP(a,w) < 0.01, st = '**'; elseif WS.adjP(a,w) < 0.05, st = '*'; else, st = ''; end
             if ~isempty(st)
-                text(axW, WS.hi(a,w), yPos(i), ['  ' st], 'FontSize', 11, 'VerticalAlignment', 'middle', 'Tag', 'star');
+                text(axW, xPosW(i), WS.hi(a,w) + 0.02*ySpan, st, 'FontSize', 11, 'HorizontalAlignment', 'center', ...
+                    'VerticalAlignment', 'bottom', 'Tag', 'star');
             end
         end
     end
@@ -500,10 +505,10 @@ fprintf('Figure 2 saved to %s\n', dirFigures);
 % {axes, file name, width x height in cm}
 panelList = {axWave(1,1), 'Fig3a1', [4.5 4.6]; axWave(1,2), 'Fig3a2', [4.5 4.6]; ...
              axWave(1,3), 'Fig3a3', [4.5 4.6]; axWave(1,4), 'Fig3a4', [4.5 4.6]; ...
-             axWin(1),    'Fig3b',  [6 8.5];   ...
+             axWin(1),    'Fig3b',  [7.4 5.5]; ...
              axWave(2,1), 'Fig3c1', [4.5 4.6]; axWave(2,2), 'Fig3c2', [4.5 4.6]; ...
              axWave(2,3), 'Fig3c3', [4.5 4.6]; axWave(2,4), 'Fig3c4', [4.5 4.6]; ...
-             axWin(2),    'Fig3d',  [6 8.5];   ...
+             axWin(2),    'Fig3d',  [10.8 5.5]; ...
              axE(1),      'Fig3e',  [9 5.5]; axE(2), 'Fig3f', [9 5.5]};
 for k = 1:size(panelList, 1)
     ax = panelList{k, 1}; sizeCm = panelList{k, 3};
@@ -521,6 +526,12 @@ for k = 1:size(panelList, 1)
         % waveforms: fixed plot box with room above it for the stimulus bar,
         % the window labels and the title (2026-12-19)
         set(ax2, 'Units', 'centimeters', 'Position', [1.25 1.0 sizeCm(1)-1.45 sizeCm(2)-2.1]);
+    elseif strcmp(panelList{k, 2}, 'Fig3b') || strcmp(panelList{k, 2}, 'Fig3d')
+        % window means, areas on x: fixed plot box with room above it for the
+        % window names, as in the box plots e, f; smaller area names so they
+        % do not touch
+        set(ax2, 'Units', 'centimeters', 'Position', [1.7 0.8 sizeCm(1)-1.9 sizeCm(2)-1.5]);
+        ax2.XAxis.FontSize = 7;
     else
         set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
     end
@@ -590,7 +601,9 @@ for d = 1:2
     end
     for k = 1:numel(sepX), xline(ax, sepX(k), 'Color', [0.85 0.85 0.85]); end
     yline(ax, 0, ':', 'Color', [0.6 0.6 0.6]);
-    yl = [min(allVals) max(allVals)] + [-0.05 0.18] * range(allVals);
+    % 2026-12-19 (later note): a wider y range, so the boxes and whiskers do
+    % not fill the whole height of the panel
+    yl = [min(allVals) max(allVals)] + [-0.20 0.40] * range(allVals);
     % window names above their block (as in panels a-d); the box-plot key
     % (box = 25-75 %, line = median, whiskers = 1.5 x IQR) is in the legend
     for k = 1:numel(winX)
@@ -601,7 +614,9 @@ for d = 1:2
     set(ax, 'XTick', xtP, 'XTickLabel', xtL, 'XLim', [0.4 xPos+0.6], 'FontSize', 8, 'TickDir', 'out', 'Box', 'off', ...
         'XTickLabelRotation', 0, 'TickLabelInterpreter', 'tex');
     ylabel(ax, 'Mean potential (\muV)');
-    set(ax, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
+    % same plot box as panels c, d (files Fig3b, Fig3d); smaller area names
+    set(ax, 'Units', 'centimeters', 'Position', [1.7 0.8 sizeCm(1)-1.9 sizeCm(2)-1.5]);
+    ax.XAxis.FontSize = 7;
     set(f3, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
     nm = sprintf('Fig3%s_box', char('e' + d - 1));
     print(f3, fullfile(panelDir, [nm '.png']), '-dpng', sprintf('-r%d', figDPI));
