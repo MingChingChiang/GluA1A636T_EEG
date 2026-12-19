@@ -59,8 +59,11 @@
 %            Figures/FigS3/FigS3b1-b6 AEP network views
 %            Figures/FigS3/FigS3c1-c6 VEP area matrices
 %            Figures/FigS3/FigS3d1-d6 VEP network views
-%            Figures/FigS4/FigS4a1-a6 between-stimuli area matrices
-%            Figures/FigS4/FigS4b1-b6 between-stimuli network views
+%            Figures/FigS3/FigS3e1-e6 between-stimuli area matrices
+%            Figures/FigS3/FigS3f1-f6 between-stimuli network views
+%          (final layout, 2026-12-19: one Supplementary Fig. S3 with the area
+%          matrices only, a sound, b light, c between stimuli; the network
+%          views are still exported.  Old Figures/FigS4 files are archived.)
 %            (Fig. S4 was the 1/f figure, removed on 2026-12-19)
 %          Earlier files are first moved to <folder>/archive/<timestamp>/.
 %          Results/Fig4_wPLI_cluster_<area|electrode>.csv
@@ -376,7 +379,7 @@ panelList = cell(0, 3);
 % files in Figures/Fig5 are still archived above)
 condPanel = struct('AEP',     {{'a', 'b', panelDirSupp, 'FigS3'}}, ...
                    'VEP',     {{'c', 'd', panelDirSupp, 'FigS3'}}, ...
-                   'Between', {{'a', 'b', panelDirS4, 'FigS4'}});
+                   'Between', {{'e', 'f', panelDirSupp, 'FigS3'}});
 
 % =========================================================================
 % FIGURE SET 1: the network diagrams, one figure per stimulus condition
@@ -533,4 +536,4 @@ for k = 1:size(panelList, 1)
     print(f2, fullfile(panelList{k, 2}, [panelList{k, 3} '.svg']), '-dsvg');
     close(f2);
 end
-fprintf('%d single panels saved to %s and %s\n', size(panelList, 1), panelDirSupp, panelDirS4);
+fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDirSupp);

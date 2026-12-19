@@ -35,8 +35,8 @@
 % FIGURE NUMBERS follow the 2026-12-19 revision (Neurobiology of Disease):
 % Fig2 resting spectra, Fig3 evoked potentials, Fig4 ERSP, Fig5 ITC (c, d
 % early-window gamma ITC), Table 2 early-window gamma ITC, FigS1
-% post-stimulation spectra, FigS2 peaks, FigS3 connectivity during sound and
-% light, FigS4 connectivity between stimuli. The aperiodic (1/f) results were
+% post-stimulation spectra, FigS2 peaks (classical peak detection), FigS3
+% connectivity (a sound, b light, c between stimuli). The aperiodic (1/f) results were
 % removed from the manuscript and are no longer exported.
 %
 % INPUT   Results/derived/prestim_PSD.mat, poststim_raw_PSD.mat,
@@ -472,7 +472,7 @@ j = job0; j.fig = 'Table2'; j.check = 'none'; j.stats = statsT2; j.statsSheet = 
 jobs(end+1) = j;
 
 % =========================================================================
-% SUPPLEMENTARY FIGURE S3 (AEP, VEP) and S4 (between stimuli)
+% SUPPLEMENTARY FIGURE S3 (a AEP, b VEP, c between stimuli)
 % Fig4_connectivity.m: band-mean wPLI of each area pair, one value per animal
 % =========================================================================
 CF = load(fullfile(dirDerived, 'connectivity_features.mat'), 'store', 'areaPairIdx', 'areaPairNames');
@@ -480,7 +480,7 @@ statsConn = readtable(fullfile(dirResults, 'Fig4_wPLI_cluster_area.csv'), 'TextT
 areaOfChannel = zeros(1, 8);
 for ch = 1:8, areaOfChannel(ch) = find(strcmp(areaNames, chanArea{ch})); end
 conds = {'AEP', 'VEP', 'Between'};
-condFig = {'FigS3', 'FigS3', 'FigS4'};
+condFig = {'FigS3', 'FigS3', 'FigS3'};
 condWin = {'0 to 500 ms after stimulus onset', '0 to 500 ms after stimulus onset', '-1500 to -100 ms before onset (AEP and VEP sessions pooled)'};
 for c = 1:3
     S = CF.store.(conds{c});
@@ -718,14 +718,14 @@ L{end+1} = '| Fig2 `bandpower_*` | `value ~ genotype + (1\|animal)` (all pre-sti
 L{end+1} = '| Fig2 `prepost_pairs_*` | `value ~ genotype*block + (1\|animal) + (1\|day)`, Satterthwaite df | BH-FDR within each contrast |';
 L{end+1} = '| Fig3 `windowmean_*`, FigS2 `peaks_*`, Fig4 and Fig5 `band_area_*`, FigS1 | `value ~ genotype + cohort + (1\|animal)` | Fig3 window means: Holm for the stimulus-receiving area, BH for the rest; others BH-FDR |';
 L{end+1} = '| Fig5 `early_gamma_ITC_*`, Table2 | `atanh(ITC) ~ genotype + cohort + (1\|animal)` (column `itc_atanh`; `value` is raw ITC) | Holm (AC for sound, VC for light) / BH (other areas) |';
-L{end+1} = '| FigS3, FigS4 `wPLI_*` | cluster-mass permutation test over frequency on animal means (20 000 shuffles); the sheets give the band mean per animal, the test used the full spectra | BH-FDR within each band |';
+L{end+1} = '| FigS3 `wPLI_*` | cluster-mass permutation test over frequency on animal means (20 000 shuffles); the sheets give the band mean per animal, the test used the full spectra | BH-FDR within each band |';
 L{end+1} = '';
 L{end+1} = '## Panels';
 L{end+1} = '- **Fig2** (resting state): `bandpower_allch` (b) = genotype effect on band power, all channels; `bandpower_area` (c) = band x area t map; `prepost_pairs` (d-f) = same-day pre vs post band power, all channels.';
 L{end+1} = '- **Fig3**: `windowmean` = fixed-window mean potentials (b, d forest plots; e, f per-mouse box plots); `*_timeresolved_stats` = the shaded significant time points on the traces (a, c).';
-L{end+1} = '- **Fig4** (ERSP) and **Fig5** (ITC), wavelet 3 to 15 cycles (the primary setting): `band_area` = band x area summaries in the evoked window (box plots per area, Fig4 b; Fig5 b); `map_clusters_stats` = the cluster outlines on the time-frequency maps. Fig5 `early_gamma_ITC` (c, d) = early-window gamma ITC.';
+L{end+1} = '- **Fig4** (ERSP) and **Fig5** (ITC), wavelet 3 to 15 cycles (the primary setting): `band_area` = band x area summaries in the evoked window (box plots per area, b; t maps, c); `map_clusters_stats` = the cluster outlines on the time-frequency maps. Fig5 `early_gamma_ITC` (d, e) = early-window gamma ITC.';
 L{end+1} = '- **Table2**: `early_gamma_ITC_stats` = the statistics printed in Table 2 (effect = `estimate_rawITC`; 95% CI = `CIlow_atanh` to `CIhigh_atanh`, atanh scale; adjusted p = `adjP`; `hedgesG`). The per-session values are in SourceData_Fig5.xlsx, sheet `early_gamma_ITC_sessions`.';
-L{end+1} = '- **FigS3**: `wPLI_AEP` (a, b), `wPLI_VEP` (c, d) = area-pair wPLI during stimulation. **FigS4**: `wPLI_Between` = between stimuli.';
+L{end+1} = '- **FigS3**: `wPLI_AEP` (a), `wPLI_VEP` (b) = area-pair wPLI during stimulation; `wPLI_Between` (c) = between stimuli.';
 L{end+1} = '- **FigS1** (post-stimulation resting state): as Fig2 `bandpower_*`.';
 L{end+1} = '- **FigS2**: `peaks` = peak amplitude and latency of each component; `P2_latency` = visual P2 latency per session and the window-edge summary.';
 L{end+1} = '';

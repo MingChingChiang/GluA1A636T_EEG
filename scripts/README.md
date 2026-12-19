@@ -33,10 +33,10 @@ for layout in Inkscape, and first moves earlier outputs to
 | 1b | `S2_extract_connectivity_spectra.m` | reads the trials again for per-frequency wPLI (needed by the cluster test) | - | ~25 min |
 | 2 | `Fig2_AEP_VEP.m` | evoked-potential traces, fixed-window mean potentials (the primary evoked measure) and peak components | Fig. 3 | ~1 min |
 | 2b | `Fig2b_ERP_window_means.m` | standalone window-mean statistics, including the confirmatory Holm family | Table 1 | seconds |
-| 3 | `Fig3_ERSP_ITC.m` | time-frequency maps with cluster outlines, band x area summaries, early-window gamma ITC (primary wavelet setting C15; C30 and the EEGLAB [3 0.5] setting as sensitivity analyses) | Fig. 4 (ERSP), Fig. 5 (ITC; c, d early window); panel b of each = band x area box plots, files `Fig4g`-`Fig4j` | ~2 min |
+| 3 | `Fig3_ERSP_ITC.m` | time-frequency maps with cluster outlines, band x area summaries, early-window gamma ITC (primary wavelet setting C15; C30 and the EEGLAB [3 0.5] setting as sensitivity analyses) | Fig. 4 (ERSP), Fig. 5 (ITC): a time-frequency maps, b band x area box plots (files `Fig4g`-`Fig4j`), c band x area t maps (files `Fig4b*`, `Fig4d*`); Fig. 5 d, e early-window gamma ITC | ~2 min |
 | 3b | `Fig3b_early_gamma_ITC.m` | early-window gamma ITC statistics with raw-ITC estimates and 95% CI, on the C15 wavelet setting (read from `S1b_TF_rerun.m` output) | Table 2 | seconds |
-| 4 | `Fig4_connectivity.m` | wPLI area matrices and network views + cluster permutation test | Fig. S3 (AEP, VEP; was Fig. 6), Fig. S4 (between stimuli; was S3) | ~70 min first run, seconds after |
-| 4b | `Fig4_make_composite.m` | assembles the connectivity composites (superseded by the single-panel export) | Fig. S3, Fig. S4 | seconds |
+| 4 | `Fig4_connectivity.m` | wPLI area matrices and network views + cluster permutation test | Fig. S3 (area matrices: a sound, b light, c between stimuli; was Fig. 6 and S3) | ~70 min first run, seconds after |
+| 4b | `Fig4_make_composite.m` | assembles the connectivity composites (superseded by the single-panel export) | Fig. S3 | seconds |
 | 5 | `Fig5_basal_PSD.m` | post-stimulation resting spectra of all animals + basal features | Fig. S1 (was Fig. 6) | seconds |
 | 5a | `Fig5pre_prestim_basal_PSD.m` | pre-stimulus resting spectra (from the raw recordings) | Fig. 2a-c | minutes |
 | 5b | `Fig5prepost_paired_PSD.m` | same-day pre- vs post-stimulation comparison | Fig. 2d-f | minutes |
