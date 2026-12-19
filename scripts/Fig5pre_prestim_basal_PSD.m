@@ -49,7 +49,7 @@
 % Outputs: Figures/Fig2_prestim_basal_PSD.png/.svg/.pdf (manuscript v8 Fig. 2),
 %          Figures/Fig2/Fig2a1-a4, b, c, d, e .svg/.png: every subplot on its
 %          own for layout in Inkscape (2026-11-22 revision; the same-day
-%          pre vs post panels f-j come from Fig5prepost_paired_PSD.m).
+%          pre vs post panels d-f come from Fig5prepost_paired_PSD.m).
 %          Earlier files of these panels are first moved to
 %          Figures/Fig2/archive/<timestamp>/.
 %          Results/Fig5pre_*.csv, Results/derived/prestim_PSD.mat
@@ -485,7 +485,7 @@ title(tl, 'Pre-stimulus resting state', 'FontWeight', 'bold', 'FontSize', 10);
 
 % ---- 9. Export ------------------------------------------------------------
 % Never overwrite earlier figures.  Figures/Fig2 is shared with
-% Fig5prepost_paired_PSD.m (panels f-j), so only the files of THIS script's
+% Fig5prepost_paired_PSD.m (panels d-f), so only the files of THIS script's
 % panels (a1-a4, b, c, d, e) and its whole-figure files are archived.
 panelDir = fullfile(dirFigures, 'Fig2');
 if ~exist(panelDir, 'dir'), mkdir(panelDir); end
@@ -494,7 +494,7 @@ if ~exist(panelDir, 'dir'), mkdir(panelDir); end
 % panel is exported at exactly the size of its cell, and compose_figures.m
 % places the cells side by side without any scaling, so 7 pt text stays 7 pt.
 % Panels of one row share the cell height and the bottom/top margins, so their
-% axes line up.  Panels f-j come from Fig5prepost_paired_PSD.m.
+% axes line up.  Panels d-f come from Fig5prepost_paired_PSD.m.
 %   row 1: a1-a4   4 x 4.575 cm wide, 3.4 cm tall
 %   row 2: b c d e 5.0 + 3.6 + 4.85 + 4.85 cm wide, 4.0 cm tall
 %   (2026-12-19: b and c are now 8.0 x 4.6 cm each with the bands on the x
@@ -513,8 +513,9 @@ panelList = {axA(1), 'Fig2a1', cellA, marginA, true,  false; ...
              axA(4), 'Fig2a4', cellA, marginA, false, true; ...    % genotype key on the VC panel
              axB,     'Fig2b', [8.00 4.6], [1.30 1.05 0.15 0.45], true,  false; ...
              axC,     'Fig2c', [8.00 4.6], [0.85 1.05 1.05 0.45], false, false};
-oldFiles = [dir(fullfile(dirFigures, 'Fig2_prestim_basal_PSD.*')); ...
-            dir(fullfile(panelDir, 'Fig2d.*')); dir(fullfile(panelDir, 'Fig2e.*'))];
+% (2026-12-19: Fig2d*, e and f now belong to Fig5prepost_paired_PSD.m, so
+% this script no longer archives them)
+oldFiles = dir(fullfile(dirFigures, 'Fig2_prestim_basal_PSD.*'));
 for k = 1:size(panelList, 1)
     oldFiles = [oldFiles; dir(fullfile(panelDir, [panelList{k, 2} '.png'])); dir(fullfile(panelDir, [panelList{k, 2} '.svg']))]; %#ok<AGROW>
 end

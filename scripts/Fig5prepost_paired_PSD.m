@@ -41,7 +41,8 @@
 %   separately for each contrast.
 %
 % Outputs: Figures/Fig5prepost_paired_PSD.png/.svg/.pdf,
-%          Figures/Fig2/Fig2f1-f4, g, h, i, j .svg/.png: analysis A as single
+%          Figures/Fig2/Fig2d1-d4, e, f .svg/.png (final letters, 2026-12-19;
+%          earlier f1-f4, g, h): analysis A as single
 %          panels of manuscript Fig. 2 (2026-11-22 revision: the same-day
 %          pre vs post comparison moved from Additional file 1 into Fig. 2;
 %          panels a-e come from Fig5pre_prestim_basal_PSD.m).  Earlier
@@ -314,8 +315,8 @@ title(tl, 'Same animal, same day: resting state before vs after stimulation', 'F
 
 % ---- 8. Export ------------------------------------------------------------
 % Never overwrite earlier figures.  Figures/Fig2 is shared with
-% Fig5pre_prestim_basal_PSD.m (panels a-e), so only the files of THIS
-% script's panels (f1-f4, g, h, i, j) and its whole-figure files are archived.
+% Fig5pre_prestim_basal_PSD.m (panels a-c), so only the files of THIS
+% script's panels (d1-d4, e, f) and its whole-figure files are archived.
 panelDir = fullfile(dirFigures, 'Fig2');
 if ~exist(panelDir, 'dir'), mkdir(panelDir); end
 % Layout grid of the assembled Fig. 2 (2026-12-12), continuing the grid of
@@ -333,15 +334,18 @@ cellF = [4.575 3.4]; marginF = [0.95 0.75 0.30 0.40];
 % g, the WT/Het key on the VC spectra (f4).  The 1/f panels i and j are no
 % longer exported (1/f removed from the article on 2026-12-19); their
 % earlier files are still archived below.
-panelList = {axA(1), 'Fig2f1', cellF, marginF, true,  false; ...
-             axA(2), 'Fig2f2', cellF, marginF, false, false; ...
-             axA(3), 'Fig2f3', cellF, marginF, false, false; ...
-             axA(4), 'Fig2f4', cellF, marginF, false, true; ...
-             axB,     'Fig2g', [8.00 4.6], [1.30 1.05 0.15 0.45], true,  true; ...
-             axC,     'Fig2h', [8.00 4.6], [1.30 1.05 0.15 0.45], true,  false};
+% 2026-12-19 final letters: spectra d1-d4, genotype effect e, post - pre f
+panelList = {axA(1), 'Fig2d1', cellF, marginF, true,  false; ...
+             axA(2), 'Fig2d2', cellF, marginF, false, false; ...
+             axA(3), 'Fig2d3', cellF, marginF, false, false; ...
+             axA(4), 'Fig2d4', cellF, marginF, false, true; ...
+             axB,     'Fig2e', [8.00 4.6], [1.30 1.05 0.15 0.45], true,  true; ...
+             axC,     'Fig2f', [8.00 4.6], [1.30 1.05 0.15 0.45], true,  false};
 oldFiles = [dir(fullfile(dirFigures, 'Fig5prepost_paired_PSD.*')); ...
             dir(fullfile(panelDir, 'Fig2i.*')); dir(fullfile(panelDir, 'Fig2j.*')); ...
-            dir(fullfile(panelDir, 'Fig2h_legend_tr.*'))];
+            dir(fullfile(panelDir, 'Fig2h_legend_tr.*')); ...
+            dir(fullfile(panelDir, 'Fig2f1.*')); dir(fullfile(panelDir, 'Fig2f2.*')); dir(fullfile(panelDir, 'Fig2f3.*')); dir(fullfile(panelDir, 'Fig2f4.*')); ...
+            dir(fullfile(panelDir, 'Fig2g.*')); dir(fullfile(panelDir, 'Fig2h.*'))];   % earlier letters
 for k = 1:size(panelList, 1)
     oldFiles = [oldFiles; dir(fullfile(panelDir, [panelList{k, 2} '.png'])); dir(fullfile(panelDir, [panelList{k, 2} '.svg']))]; %#ok<AGROW>
 end
@@ -389,17 +393,17 @@ for k = 1:size(panelList, 1)
     end
     % (5) axis labels: spectra all get an x label; only the leftmost panel of a
     %     row keeps its y label; the box-plot key moves to the caption
-    if startsWith(name, 'Fig2f')     % headroom above the spectra for the 2 x 2 key of f1
+    if startsWith(name, 'Fig2d')     % headroom above the spectra for the 2 x 2 key
         xlabel(ax2, 'Frequency (Hz)'); ylabel(ax2, 'log_{10} power (\muV^2/Hz)'); ylim(ax2, [-1 3.2]);
     end
     if ~panelList{k, 5}, ylabel(ax2, ''); end
     if any(strcmp(name, {'Fig2i', 'Fig2j'})), xlabel(ax2, ''); end
     % shorter titles and labels for the small panels; "95% CI" goes in the caption
-    if strcmp(name, 'Fig2g')
+    if strcmp(name, 'Fig2e')
         title(ax2, 'Genotype effect'); ylabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
         set(ax2, 'XTickLabelRotation', 0, 'YTick', -0.8:0.2:0.4);
     end
-    if strcmp(name, 'Fig2h')
+    if strcmp(name, 'Fig2f')
         title(ax2, ['Post ' char(8722) ' pre change']); ylabel(ax2, ['post ' char(8722) ' pre (log_{10} power)']);
         set(ax2, 'XTickLabelRotation', 0, 'YLim', [-0.15 0.15], 'YTick', -0.15:0.05:0.15);
     end
@@ -407,11 +411,11 @@ for k = 1:size(panelList, 1)
     set(ax2, 'Units', 'centimeters', 'Position', [mg(1) mg(2) cellCm(1)-mg(1)-mg(3) cellCm(2)-mg(2)-mg(4)]);
     lg = findobj(f2, 'Type', 'legend');
     set(lg, 'FontName', 'Arial', 'FontSize', 7, 'ItemTokenSize', [12 8]);
-    if strcmp(name, 'Fig2f4')    % 2 x 2 key, clear of the spectra; n per genotype is in the a4 key (same mice)
+    if strcmp(name, 'Fig2d4')    % 2 x 2 key, clear of the spectra; n per genotype is in the a4 key (same mice)
         set(lg, 'String', {'WT pre', 'WT post', 'Het pre', 'Het post'}, 'NumColumns', 1, ...
             'ItemTokenSize', [9 6], 'Location', 'northeast');
     end
-    if strcmp(name, 'Fig2g'),  set(lg, 'ItemTokenSize', [9 6], 'Location', 'southeast'); end   % the empty corner of g
+    if strcmp(name, 'Fig2e'),  set(lg, 'ItemTokenSize', [9 6], 'Location', 'southeast'); end   % the empty corner of e
     set(f2, 'PaperUnits', 'centimeters', 'PaperSize', cellCm, 'PaperPosition', [0 0 cellCm]);
     print(f2, fullfile(panelDir, [name '.png']), '-dpng', sprintf('-r%d', figDPI));
     print(f2, fullfile(panelDir, [name '.svg']), '-dsvg');

@@ -53,18 +53,13 @@
 %          Figures/Fig4_areamatrix_<Between|AEP|VEP>.png/.svg/.pdf
 %          Every subplot on its own as .svg + .png, for layout in Inkscape
 %          (revision of 2026-11-22; manuscript numbering after the revision):
-%            2026-12-19 meeting: every wPLI panel moved to Supplementary
-%            Fig. S3 (the main-text Fig. 6 is gone):
-%            Figures/FigS3/FigS3a1-a6 AEP area matrices, one per band
-%            Figures/FigS3/FigS3b1-b6 AEP network views
-%            Figures/FigS3/FigS3c1-c6 VEP area matrices
-%            Figures/FigS3/FigS3d1-d6 VEP network views
-%            Figures/FigS3/FigS3e1-e6 between-stimuli area matrices
-%            Figures/FigS3/FigS3f1-f6 between-stimuli network views
-%          (final layout, 2026-12-19: one Supplementary Fig. S3 with the area
-%          matrices only, a sound, b light, c between stimuli; the network
-%          views are still exported.  Old Figures/FigS4 files are archived.)
-%            (Fig. S4 was the 1/f figure, removed on 2026-12-19)
+%            Final layout (2026-12-19): one Supplementary Fig. S3 with the
+%            area matrices only (the main-text connectivity figure is gone):
+%            Figures/FigS3/FigS3a1-a6 sound (AEP) area matrices, one per band
+%            Figures/FigS3/FigS3b1-b6 light (VEP) area matrices
+%            Figures/FigS3/FigS3c1-c6 between-stimuli area matrices
+%            The network views are not in the article; they are still
+%            exported to Figures/FigS3/network_views/ (FigS3net_<a|b|c><band>).
 %          Earlier files are first moved to <folder>/archive/<timestamp>/.
 %          Results/Fig4_wPLI_cluster_<area|electrode>.csv
 %          Results/derived/connectivity_features.mat
@@ -339,31 +334,13 @@ end
 % overwritten: every earlier output of this script (the whole-figure files in
 % Figures/ and the single panels) is moved to <folder>/archive/<timestamp>/
 % before anything new is written.
-panelDirMain = fullfile(dirFigures, 'Fig5');
 panelDirSupp = fullfile(dirFigures, 'FigS3');
-panelDirS4   = fullfile(dirFigures, 'FigS4');
-if ~exist(panelDirMain, 'dir'), mkdir(panelDirMain); end
+panelDirNet  = fullfile(panelDirSupp, 'network_views');
 if ~exist(panelDirSupp, 'dir'), mkdir(panelDirSupp); end
-if ~exist(panelDirS4, 'dir'), mkdir(panelDirS4); end
-oldS4 = dir(fullfile(panelDirS4, 'FigS4*.*'));
-if ~isempty(oldS4)
-    stampS4 = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-    mkdir(fullfile(panelDirS4, 'archive', stampS4));
-    for k = 1:numel(oldS4)
-        movefile(fullfile(oldS4(k).folder, oldS4(k).name), fullfile(panelDirS4, 'archive', stampS4));
-    end
-end
+if ~exist(panelDirNet, 'dir'), mkdir(panelDirNet); end
 stamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-oldMain = [dir(fullfile(dirFigures, 'Fig4_network_*.*')); dir(fullfile(dirFigures, 'Fig4_areamatrix_*.*')); ...
-           dir(fullfile(panelDirMain, 'Fig5*.*'))];
-oldSupp = dir(fullfile(panelDirSupp, 'FigS3*.*'));
-if ~isempty(oldMain)
-    mkdir(fullfile(panelDirMain, 'archive', stamp));
-    for k = 1:numel(oldMain)
-        movefile(fullfile(oldMain(k).folder, oldMain(k).name), fullfile(panelDirMain, 'archive', stamp));
-    end
-    fprintf('%d earlier files moved to %s\n', numel(oldMain), fullfile(panelDirMain, 'archive', stamp));
-end
+oldSupp = [dir(fullfile(dirFigures, 'Fig4_network_*.*')); dir(fullfile(dirFigures, 'Fig4_areamatrix_*.*')); ...
+           dir(fullfile(panelDirSupp, 'FigS3*.*')); dir(fullfile(panelDirNet, 'FigS3*.*'))];
 if ~isempty(oldSupp)
     mkdir(fullfile(panelDirSupp, 'archive', stamp));
     for k = 1:numel(oldSupp)
@@ -374,12 +351,11 @@ end
 % Every axes that becomes a stand-alone panel is collected here:
 % {axes handle, output folder, file name}.
 panelList = cell(0, 3);
-% Panel letters of each condition: {matrix letter, network letter, folder, prefix}
-% (2026-12-19: all wPLI panels in Supplementary Fig. S3; the earlier Fig5*
-% files in Figures/Fig5 are still archived above)
-condPanel = struct('AEP',     {{'a', 'b', panelDirSupp, 'FigS3'}}, ...
-                   'VEP',     {{'c', 'd', panelDirSupp, 'FigS3'}}, ...
-                   'Between', {{'e', 'f', panelDirSupp, 'FigS3'}});
+% Panel letter of each condition in Supplementary Fig. S3:
+% {matrix letter, network letter, folder, prefix}
+condPanel = struct('AEP',     {{'a', 'net_a', panelDirSupp, 'FigS3'}}, ...
+                   'VEP',     {{'b', 'net_b', panelDirSupp, 'FigS3'}}, ...
+                   'Between', {{'c', 'net_c', panelDirSupp, 'FigS3'}});
 
 % =========================================================================
 % FIGURE SET 1: the network diagrams, one figure per stimulus condition
@@ -424,7 +400,7 @@ for c = 1:nCond
         set(ax, 'XLim', [-1.45 1.45], 'YLim', [-1.45 1.45], 'XColor', 'none', 'YColor', 'none');
         title(ax, bandLabels{b}, 'FontSize', 8);
         cp = condPanel.(cond);
-        panelList(end+1, :) = {ax, cp{3}, sprintf('%s%s%d', cp{4}, cp{2}, b)}; %#ok<SAGROW>
+        panelList(end+1, :) = {ax, panelDirNet, sprintf('%s%s%d', cp{4}, cp{2}, b)}; %#ok<SAGROW> % network view, not in the article
     end
 
     title(tl, sprintf('wPLI connectivity network, Het vs WT %s %s', condLeadIn{c}, condLabels{c}), ...

@@ -48,13 +48,13 @@
 %   shortest analysis window), which C15 meets.  C30 and S1 are sensitivity
 %   settings; S1d_TF_robustness_table.m puts all three side by side.
 %
-% Outputs (manuscript Fig. 4):
+% Outputs (manuscript Fig. 4 ERSP and Fig. 5 ITC):
 %   composite   Figures/Fig3_ERSP_ITC<sfx>.png/.svg/.pdf
-%   panels      Figures/Fig4[/<setting>]/Fig4a1.svg/.png ... one file pair
-%               per subplot for layout in Inkscape:
-%               a1/a2 ERSP maps (AEP/VEP), b1/b2 ERSP band x area t,
-%               c1/c2 ITC maps, d1/d2 ITC band x area t,
-%               e early gamma ITC (AEP), f early gamma ITC (VEP)
+%   panels      Figures/Fig4[/<setting>]/Fig4*.svg/.png and
+%               Figures/Fig5[/<setting>]/Fig5*.svg/.png, one file pair per
+%               subplot, named by the final panel letters:
+%               a1/a2 maps (sound/light), b1-b8 per-area box plots,
+%               c1/c2 band x area t maps; Fig5d/Fig5e early gamma ITC
 %   tables      Results/Fig3_*<sfx>.csv; Results/derived/tf_features<sfx>.mat
 %   <sfx> is empty for the primary setting C15 and '_C30' / '_S1' otherwise.
 % -------------------------------------------------------------------------
@@ -64,9 +64,21 @@ if exist('tfSourceKeep', 'var'), tfSource = tfSourceKeep; clear tfSourceKeep; el
 run(fullfile(fileparts(mfilename('fullpath')), 'config_project.m'));
 assert(ismember(tfSource, {'C15','C30','S1'}), 'tfSource must be C15, C30 or S1');
 if strcmp(tfSource, 'C15'), sfx = ''; else, sfx = ['_' tfSource]; end
-panelDir = fullfile(dirFigures, 'Fig4');
-if ~strcmp(tfSource, 'C15'), panelDir = fullfile(panelDir, ['sensitivity_' tfSource]); end
-if ~exist(panelDir, 'dir'), mkdir(panelDir); end
+% Final figure numbers (2026-12-19): the evoked-power (ERSP) panels go to
+% Figures/Fig4 and the phase-locking (ITC) panels to Figures/Fig5.  File
+% names follow the final panel letters of each figure:
+%   a1, a2   Het - WT time-frequency map (1 = sound/AC, 2 = light/VC)
+%   b1-b8    per-area band box plots (b1-b4 sound, b5-b8 light; PFC SSC AC VC)
+%   c1, c2   band x area t map (areas on y, bands on x)
+%   Fig5d, Fig5e  early-window gamma ITC (sound, light)
+panelDir4 = fullfile(dirFigures, 'Fig4');
+panelDir5 = fullfile(dirFigures, 'Fig5');
+if ~strcmp(tfSource, 'C15')
+    panelDir4 = fullfile(panelDir4, ['sensitivity_' tfSource]);
+    panelDir5 = fullfile(panelDir5, ['sensitivity_' tfSource]);
+end
+if ~exist(panelDir4, 'dir'), mkdir(panelDir4); end
+if ~exist(panelDir5, 'dir'), mkdir(panelDir5); end
 fprintf('Fig. 4 time-frequency, wavelet setting %s\n', tfSource);
 
 datasets    = {'AEP', 'VEP'};
@@ -334,7 +346,7 @@ for m = 1:2
         xline(ax, 0, 'k:'); xline(ax, stimDur, 'k:');
         ylim(ax, [min(S.f) 100]);
         plot(ax, [0 stimDur], [103 103], 'k-', 'LineWidth', 3, 'Clipping', 'off');
-        panelList(end+1, :) = {ax, sprintf('Fig4%s%d', letters{m, 1}, d), mapLabel{m}, [8.5 6.5], {}, 'Frequency (Hz)'}; %#ok<SAGROW>
+        panelList(end+1, :) = {ax, sprintf('Fig%da%d', 3 + m, d), mapLabel{m}, [8.5 6.5], {}, 'Frequency (Hz)'}; %#ok<SAGROW>
         set(ax, 'FontSize', 7, 'TickDir', 'out', 'YTick', 0:20:100);
         xlabel(ax, 'Time (ms)', 'FontSize', 7);
         if d == 1, ylabel(ax, 'Frequency (Hz)', 'FontSize', 7); end
@@ -357,7 +369,7 @@ for m = 1:2
         % 2026-12-19 meeting: frequency bands on the x axis (delta left),
         % areas on the y axis (PFC top), as in Fig. 2c.
         imagesc(ax, tSummary(:, :, m, d)'); axis(ax, 'ij');
-        panelList(end+1, :) = {ax, sprintf('Fig4%s%d', letters{m, 2}, d), 't (Het vs WT)', [8.5 6.5], areaNames, ''}; %#ok<SAGROW>
+        panelList(end+1, :) = {ax, sprintf('Fig%dc%d', 3 + m, d), 't (Het vs WT)', [8.5 6.5], areaNames, ''}; %#ok<SAGROW>
         colormap(ax, cmDiff); clim(ax, [-5 5]); hold(ax, 'on');
         for b = 1:nBands, for a = 1:4
             if qSummary(b, a, m, d) < 0.05
@@ -424,7 +436,7 @@ for d = 1:2
     title(axF, sprintf('%s  %g-%g ms', datasets{d}, earlyWin{d}(1), earlyWin{d}(2)), 'FontSize', 7.5);
     text(axF, -0.15, 1.10, eLetters{d}, 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
     box(axF, 'off');
-    panelList(end+1, :) = {axF, ['Fig4' eLetters{d}], '', [8.5 6.5], {}, 'ITC (early window)'}; %#ok<SAGROW>
+    panelList(end+1, :) = {axF, ['Fig5' char('c' + d)], '', [8.5 6.5], {}, 'ITC (early window)'}; %#ok<SAGROW>
 end
 
 % ---- 5b. Quantification of the band x area summaries (2026-12-19) -------
@@ -489,7 +501,7 @@ for m = 1:2
             if strcmp(areaNames{a}, primaryArea{d}), tw = 'bold'; else, tw = 'normal'; end
             title(axQ, areaNames{a}, 'FontSize', 7.5, 'FontWeight', tw);
             quantFigs(end+1) = fq; %#ok<SAGROW>
-            quantNames{end+1} = sprintf('Fig4%s%d', quantLetters{m, d}, a); %#ok<SAGROW>
+            quantNames{end+1} = sprintf('Fig%db%d', 3 + m, a + 4*(d - 1)); %#ok<SAGROW>
         end
     end
 end
@@ -524,10 +536,19 @@ save(fullfile(dirDerived, sprintf('tf_features%s.mat', sfx)), '-struct', 'featSt
 % Never overwrite earlier figures (standing rule, 2026-12-05): move every
 % existing file of this figure into <figure folder>/archive/<timestamp>/
 % before writing the new ones.
-archiveDir = fullfile(panelDir, 'archive', char(datetime('now', 'Format', 'yyyyMMdd_HHmmss')));
-oldFiles = [dir(fullfile(panelDir, 'Fig4*.*')); dir(fullfile(dirFigures, ['Fig3_ERSP_ITC' sfx '.*']))];
+stamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
+% Fig. 4 folder (with the whole-figure preview files) and Fig. 5 folder
+oldFiles = [dir(fullfile(panelDir4, 'Fig4*.*')); dir(fullfile(dirFigures, ['Fig3_ERSP_ITC' sfx '.*']))];
 if ~isempty(oldFiles)
-    mkdir(archiveDir);
+    archiveDir = fullfile(panelDir4, 'archive', stamp); mkdir(archiveDir);
+    for k = 1:numel(oldFiles)
+        movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir);
+    end
+    fprintf('%d earlier files moved to %s\n', numel(oldFiles), archiveDir);
+end
+oldFiles = dir(fullfile(panelDir5, 'Fig5*.*'));
+if ~isempty(oldFiles)
+    archiveDir = fullfile(panelDir5, 'archive', stamp); mkdir(archiveDir);
     for k = 1:numel(oldFiles)
         movefile(fullfile(oldFiles(k).folder, oldFiles(k).name), archiveDir);
     end
@@ -543,17 +564,20 @@ fprintf('Figure 3 (manuscript Fig. 4) saved to %s\n', dirFigures);
 
 % Every subplot on its own, as SVG and PNG, for layout in Inkscape.
 for k = 1:size(panelList, 1)
+    % Fig4* files go to the Fig. 4 folder, Fig5* files to the Fig. 5 folder
+    if panelList{k, 2}(4) == '4', panelDir = panelDir4; else, panelDir = panelDir5; end
     exportPanel(panelList{k, 1}, panelDir, panelList{k, 2}, panelList{k, 3}, panelList{k, 4}, ...
         panelList{k, 5}, panelList{k, 6}, figDPI);
 end
-fprintf('%d panels saved to %s\n', size(panelList, 1), panelDir);
+fprintf('%d panels saved to %s and %s\n', size(panelList, 1), panelDir4, panelDir5);
 for k = 1:numel(quantFigs)
+    if quantNames{k}(4) == '4', panelDir = panelDir4; else, panelDir = panelDir5; end
     set(quantFigs(k), 'PaperUnits', 'centimeters', 'PaperSize', [6.0 5.0], 'PaperPosition', [0 0 6.0 5.0]);
     print(quantFigs(k), fullfile(panelDir, [quantNames{k} '.png']), '-dpng', sprintf('-r%d', figDPI));
     print(quantFigs(k), fullfile(panelDir, [quantNames{k} '.svg']), '-dsvg');
     close(quantFigs(k));
 end
-fprintf('%d quantification panels saved to %s\n', numel(quantFigs), panelDir);
+fprintf('%d quantification panels saved to %s and %s\n', numel(quantFigs), panelDir4, panelDir5);
 
 % =========================================================================
 function [ersp, itc, tfT, tfF, info] = loadTF(tfSource, genotype, dataset, dirDerived)

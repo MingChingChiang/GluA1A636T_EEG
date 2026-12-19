@@ -37,10 +37,9 @@
 %
 % Outputs: Figures/Fig2_AEP_VEP.png/.svg/.pdf
 %          Figures/Fig3/Fig3<panel>.svg/.png: every subplot on its own for
-%          layout in Inkscape (manuscript Fig. 3 after the 2026-11-22
-%          revision): a1-a4 AEP waveforms, b AEP window-mean effects,
-%          c1-c4 VEP waveforms, d VEP window-mean effects, e AEP and f VEP
-%          window means per mouse.  Earlier files are first moved to
+%          layout (final manuscript Fig. 3, 2026-12-19): a1-a4 AEP
+%          waveforms, b1-b4 VEP waveforms, c AEP and d VEP window-mean
+%          effects, e AEP and f VEP window means per mouse (box plots).  Earlier files are first moved to
 %          Figures/Fig3/archive/<timestamp>/.
 %          Results/Fig2_ERP_windowmean_LMEM.csv (primary measure)
 %          Results/Fig2_<AEP|VEP>_components_area_LMEM.csv (area level)
@@ -503,13 +502,14 @@ fprintf('Figure 2 saved to %s\n', dirFigures);
 % copy because they are added in Inkscape.  Old panels are never overwritten:
 % they are first moved to Figures/Fig3/archive/<timestamp>/.
 % {axes, file name, width x height in cm}
+% Final letters (2026-12-19): a sound traces, b light traces, c sound window
+% means, d light window means; e, f are the box plots of step 11.
 panelList = {axWave(1,1), 'Fig3a1', [4.5 4.6]; axWave(1,2), 'Fig3a2', [4.5 4.6]; ...
              axWave(1,3), 'Fig3a3', [4.5 4.6]; axWave(1,4), 'Fig3a4', [4.5 4.6]; ...
-             axWin(1),    'Fig3b',  [7.4 5.5]; ...
-             axWave(2,1), 'Fig3c1', [4.5 4.6]; axWave(2,2), 'Fig3c2', [4.5 4.6]; ...
-             axWave(2,3), 'Fig3c3', [4.5 4.6]; axWave(2,4), 'Fig3c4', [4.5 4.6]; ...
-             axWin(2),    'Fig3d',  [10.8 5.5]; ...
-             axE(1),      'Fig3e',  [9 5.5]; axE(2), 'Fig3f', [9 5.5]};
+             axWave(2,1), 'Fig3b1', [4.5 4.6]; axWave(2,2), 'Fig3b2', [4.5 4.6]; ...
+             axWave(2,3), 'Fig3b3', [4.5 4.6]; axWave(2,4), 'Fig3b4', [4.5 4.6]; ...
+             axWin(1),    'Fig3c',  [7.4 5.5]; ...
+             axWin(2),    'Fig3d',  [10.8 5.5]};
 for k = 1:size(panelList, 1)
     ax = panelList{k, 1}; sizeCm = panelList{k, 3};
     objs = ax;
@@ -522,11 +522,11 @@ for k = 1:size(panelList, 1)
     % one font size for every stand-alone panel (the composite used larger
     % type for the waveforms), so the panels match when placed side by side
     set(ax2, 'FontSize', 8, 'TitleFontSizeMultiplier', 1.1);   % 2026-12-19: larger axis text
-    if startsWith(panelList{k, 2}, 'Fig3a') || startsWith(panelList{k, 2}, 'Fig3c')
+    if startsWith(panelList{k, 2}, 'Fig3a') || startsWith(panelList{k, 2}, 'Fig3b')
         % waveforms: fixed plot box with room above it for the stimulus bar,
         % the window labels and the title (2026-12-19)
         set(ax2, 'Units', 'centimeters', 'Position', [1.25 1.0 sizeCm(1)-1.45 sizeCm(2)-2.1]);
-    elseif strcmp(panelList{k, 2}, 'Fig3b') || strcmp(panelList{k, 2}, 'Fig3d')
+    elseif strcmp(panelList{k, 2}, 'Fig3c') || strcmp(panelList{k, 2}, 'Fig3d')
         % window means, areas on x: fixed plot box with room above it for the
         % window names, as in the box plots e, f; smaller area names so they
         % do not touch
@@ -550,7 +550,7 @@ fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDir);
 % 5th-95th percentiles, which 12-13 mice per group cannot estimate),
 % and every mouse is drawn as a dot on top.  The
 % significance stars are the same corrected values as in panels e, f.
-% Outputs: Figures/Fig3/Fig3e_box.svg/.png (AEP), Fig3f_box.svg/.png (VEP).
+% Outputs: Figures/Fig3/Fig3e.svg/.png (AEP), Fig3f.svg/.png (VEP), the final panels e, f.
 rng(1);                                         % reproducible horizontal jitter
 boxW = 0.26;                                    % box width (x units)
 for d = 1:2
@@ -618,7 +618,7 @@ for d = 1:2
     set(ax, 'Units', 'centimeters', 'Position', [1.7 0.8 sizeCm(1)-1.9 sizeCm(2)-1.5]);
     ax.XAxis.FontSize = 7;
     set(f3, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
-    nm = sprintf('Fig3%s_box', char('e' + d - 1));
+    nm = sprintf('Fig3%s', char('e' + d - 1));   % final panels e, f (earlier files Fig3e_box, Fig3f_box)
     print(f3, fullfile(panelDir, [nm '.png']), '-dpng', sprintf('-r%d', figDPI));
     print(f3, fullfile(panelDir, [nm '.svg']), '-dsvg');
     close(f3);
