@@ -380,10 +380,21 @@ for d = 1:2
             xPos = xPos + 1;
             am = accumarray(WS.animalIdx, WS.winMean(:, a, w), [WS.nAnimals 1], @mean);
             isH = WS.animalGeno == "Het";
-            scatter(ax, xPos - 0.17 + 0.05*randn(sum(~isH),1), am(~isH), 6, colWT,  'filled', 'MarkerFaceAlpha', dotAlpha);
-            scatter(ax, xPos + 0.17 + 0.05*randn(sum( isH),1), am( isH), 6, colHet, 'filled', 'MarkerFaceAlpha', dotAlpha);
-            plot(ax, xPos - 0.17 + [-0.1 0.1], mean(am(~isH))*[1 1], '-', 'Color', colWT,  'LineWidth', 1.4);
-            plot(ax, xPos + 0.17 + [-0.1 0.1], mean(am( isH))*[1 1], '-', 'Color', colHet, 'LineWidth', 1.4);
+            for g = 1:2
+                v = am(WS.animalGeno == genoNames{g}); col = genoColors(g, :);
+                xc = xPos + (g - 1.5) * 0.34;
+                % Tukey box plot: quartiles, median, and whiskers to the most extreme
+                % value within 1.5 x IQR of the box (Krzywinski & Altman 2014)
+                qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
+                pc = [min(v(v >= qs(1) - 1.5*iq)), qs, max(v(v <= qs(3) + 1.5*iq))];
+                plot(ax, xc*[1 1], pc([1 2]), '-', 'Color', col, 'LineWidth', 0.8);
+                plot(ax, xc*[1 1], pc([4 5]), '-', 'Color', col, 'LineWidth', 0.8);
+                plot(ax, xc + 0.24/4*[-1 1], pc([1 1]), '-', 'Color', col, 'LineWidth', 0.8);
+                plot(ax, xc + 0.24/4*[-1 1], pc([5 5]), '-', 'Color', col, 'LineWidth', 0.8);
+                patch(ax, xc + 0.24/2*[-1 1 1 -1], pc([2 2 4 4]), col, 'FaceAlpha', 0.15, 'EdgeColor', col, 'LineWidth', 0.8);
+                plot(ax, xc + 0.24/2*[-1 1], pc([3 3]), '-', 'Color', col, 'LineWidth', 1.6);
+                scatter(ax, xc + (rand(numel(v),1)-0.5)*0.24*0.8, v, 6, col, 'filled', 'MarkerFaceAlpha', dotAlpha);
+            end
             if WS.adjP(a,w) < 0.05
                 if WS.adjP(a,w) < 0.001, st = '***'; elseif WS.adjP(a,w) < 0.01, st = '**'; else, st = '*'; end
                 text(ax, xPos, max(am) + 0.07*range(am), st, 'HorizontalAlignment', 'center', 'FontSize', 8);
@@ -407,7 +418,7 @@ for d = 1:2
     end
     ylim(ax, [yl(1) - 0.22*diff(yl), yl(2) + 0.05*diff(yl)]);   % headroom: the top dot was clipped
     text(ax, -0.11, 1.10, char('e' + d - 1), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
-    title(ax, sprintf('%s: fixed-window mean signed potential, one dot per mouse', ds), 'FontSize', 7.5);
+    title(ax, sprintf('%s: fixed-window mean signed potential, one dot per mouse (Tukey box)', ds), 'FontSize', 7.5);
     box(ax, 'off');
 end
 

@@ -196,7 +196,8 @@ for d = 1:2
     end
 end
 
-% (d) P2 latency distributions, one tile per area
+% (d) P2 latency distributions, one tile per area (Tukey box plot + one dot per session)
+rng(1);                                         % reproducible horizontal jitter
 for iA = 1:4
     ax = nexttile(tl, 12 + iA); hold(ax, 'on');
     axP2(iA) = ax;                                      %#ok<SAGROW>
@@ -204,9 +205,19 @@ for iA = 1:4
         gName = {'WT','Het'}; gName = gName{iG};
         if iG == 1, c = colWT; else, c = colHet; end
         L = lat.(gName)(:, iA);
-        x = iG + 0.09*randn(numel(L), 1);
+        % Tukey box plot: quartiles, median, and whiskers to the most extreme
+        % value within 1.5 x IQR of the box (Krzywinski & Altman 2014)
+        qs = prctile(L, [25 50 75]); iq = qs(3) - qs(1);
+        pc = [min(L(L >= qs(1) - 1.5*iq)), qs, max(L(L <= qs(3) + 1.5*iq))];
+        plot(ax, iG*[1 1], pc([1 2]), '-', 'Color', c, 'LineWidth', 0.8);
+        plot(ax, iG*[1 1], pc([4 5]), '-', 'Color', c, 'LineWidth', 0.8);
+        plot(ax, iG + 0.5/4*[-1 1], pc([1 1]), '-', 'Color', c, 'LineWidth', 0.8);
+        plot(ax, iG + 0.5/4*[-1 1], pc([5 5]), '-', 'Color', c, 'LineWidth', 0.8);
+        patch(ax, iG + 0.5/2*[-1 1 1 -1], pc([2 2 4 4]), c, 'FaceAlpha', 0.15, 'EdgeColor', c, 'LineWidth', 0.8);
+        plot(ax, iG + 0.5/2*[-1 1], pc([3 3]), '-', 'Color', c, 'LineWidth', 1.6);
+        % one dot per session on top of the box
+        x = iG + (rand(numel(L), 1) - 0.5) * 0.5 * 0.8;
         scatter(ax, x, L, 10, c, 'filled', 'MarkerFaceAlpha', 0.6);
-        plot(ax, iG + [-0.25 0.25], median(L)*[1 1], '-', 'Color', c, 'LineWidth', 2);
     end
     % The shaded strip is the "censored" zone at the lower window edge.
     patch(ax, [0.5 2.5 2.5 0.5], searchWin(1) + [0 0 edgeTol edgeTol], [0.9 0.3 0.3], ...

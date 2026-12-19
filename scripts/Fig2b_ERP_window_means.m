@@ -277,12 +277,21 @@ for w = 1:nWin
             aHet(a) = any(sub.genotype(gA == a) == 'Het');
         end
 
-        xWT  = iArea - 0.18;
-        xHet = iArea + 0.18;
-        scatter(xWT  + 0.06*randn(sum(~aHet), 1), aMean(~aHet), 14, colWT,  'filled', 'MarkerFaceAlpha', 0.6);
-        scatter(xHet + 0.06*randn(sum( aHet), 1), aMean( aHet), 14, colHet, 'filled', 'MarkerFaceAlpha', 0.6);
-        plot(xWT  + [-0.13 0.13], mean(aMean(~aHet))*[1 1], '-', 'Color', colWT,  'LineWidth', 2);
-        plot(xHet + [-0.13 0.13], mean(aMean( aHet))*[1 1], '-', 'Color', colHet, 'LineWidth', 2);
+        for g = 1:2
+            if g == 1, v = aMean(~aHet); col = colWT; else, v = aMean(aHet); col = colHet; end
+            xc = iArea + (g - 1.5) * 0.36;
+            % Tukey box plot: quartiles, median, and whiskers to the most extreme
+            % value within 1.5 x IQR of the box (Krzywinski & Altman 2014)
+            qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
+            pc = [min(v(v >= qs(1) - 1.5*iq)), qs, max(v(v <= qs(3) + 1.5*iq))];
+            plot(xc*[1 1], pc([1 2]), '-', 'Color', col, 'LineWidth', 0.8);
+            plot(xc*[1 1], pc([4 5]), '-', 'Color', col, 'LineWidth', 0.8);
+            plot(xc + 0.28/4*[-1 1], pc([1 1]), '-', 'Color', col, 'LineWidth', 0.8);
+            plot(xc + 0.28/4*[-1 1], pc([5 5]), '-', 'Color', col, 'LineWidth', 0.8);
+            patch(xc + 0.28/2*[-1 1 1 -1], pc([2 2 4 4]), col, 'FaceAlpha', 0.15, 'EdgeColor', col, 'LineWidth', 0.8);
+            plot(xc + 0.28/2*[-1 1], pc([3 3]), '-', 'Color', col, 'LineWidth', 1.6);
+            scatter(xc + (rand(numel(v),1)-0.5)*0.28*0.8, v, 14, col, 'filled', 'MarkerFaceAlpha', 0.6);
+        end
 
         % Mark the corrected significance above the pair.
         rIdx = find(strcmp(R.measure, sprintf('%s_%s', dsName, mName)) & strcmp(R.area, aName));
@@ -309,7 +318,7 @@ scatter(nan, nan, 30, colWT,  'filled');
 scatter(nan, nan, 30, colHet, 'filled');
 legend({'WT', 'Het'}, 'Location', 'west', 'Box', 'off');
 
-title(tl, 'Fixed-window mean signed potential (one dot per mouse)', 'FontWeight', 'bold');
+title(tl, 'Fixed-window mean signed potential (one dot per mouse; box = 25-75%, line = median, whiskers = 1.5 x IQR)', 'FontWeight', 'bold');
 
 % Same export convention as every other figure script in this project:
 % print() writes png, svg and a vector pdf for the LaTeX manuscript.

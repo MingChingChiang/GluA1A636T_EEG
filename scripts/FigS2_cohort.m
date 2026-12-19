@@ -62,8 +62,18 @@ for m = 1:nM
         for g = 1:2
             sel = aC == 2020 + c & aG == genoNames{g};
             x = c + (g - 1.5) * 0.35;
-            scatter(ax, x + (rand(sum(sel),1)-0.5)*0.12, am(sel), 12, genoColors(g,:), 'filled', 'MarkerEdgeColor', 'k', 'LineWidth', 0.3);
-            plot(ax, x + [-0.12 0.12], mean(am(sel)) * [1 1], 'k', 'LineWidth', 1.2);
+            v = am(sel); col = genoColors(g, :);
+            % Tukey box plot: quartiles, median, and whiskers to the most extreme
+            % value within 1.5 x IQR of the box (Krzywinski & Altman 2014)
+            qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
+            pc = [min(v(v >= qs(1) - 1.5*iq)), qs, max(v(v <= qs(3) + 1.5*iq))];
+            plot(ax, x*[1 1], pc([1 2]), '-', 'Color', col, 'LineWidth', 0.8);
+            plot(ax, x*[1 1], pc([4 5]), '-', 'Color', col, 'LineWidth', 0.8);
+            plot(ax, x + 0.26/4*[-1 1], pc([1 1]), '-', 'Color', col, 'LineWidth', 0.8);
+            plot(ax, x + 0.26/4*[-1 1], pc([5 5]), '-', 'Color', col, 'LineWidth', 0.8);
+            patch(ax, x + 0.26/2*[-1 1 1 -1], pc([2 2 4 4]), col, 'FaceAlpha', 0.15, 'EdgeColor', col, 'LineWidth', 0.8);
+            plot(ax, x + 0.26/2*[-1 1], pc([3 3]), '-', 'Color', col, 'LineWidth', 1.6);
+            scatter(ax, x + (rand(sum(sel),1)-0.5)*0.26*0.8, v, 12, col, 'filled', 'MarkerFaceAlpha', 0.6);
         end
     end
     set(ax, 'XTick', 1:2, 'XTickLabel', {'2021', '2022'}, 'XLim', [0.4 2.6], 'FontSize', 6.5);
