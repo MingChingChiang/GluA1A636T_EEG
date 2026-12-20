@@ -46,23 +46,18 @@
 %                        homotopic left-right pairs on the diagonal - which
 %                        the network cannot draw - are visible too.  They
 %                        replace the 8 x 8 electrode matrices in the figures;
-%                        the electrode-level test is still run and written to
-%                        Results/Fig4_wPLI_cluster_electrode.csv.
+%                        the electrode-level test is still run and written to% Outputs: Results/Fig4_wPLI_cluster_<area|electrode>.csv.  Besides the
+%          peak t, the cluster p and q, every row carries (journal
+%          requirement, 2026-12-19) the observed cluster mass (sum of t over
+%          the cluster; 0 when no frequency passes the forming threshold),
+%          the number of permutations and the animals per genotype.
+%          Results/derived/connectivity_features.mat (permutation cache)
+%          Results/derived/plotdata_FigS3.mat (what Fig4_connectivity_plot.m draws)
 %
-% Outputs: Figures/Fig4_network_<Between|AEP|VEP>.png/.svg/.pdf
-%          Figures/Fig4_areamatrix_<Between|AEP|VEP>.png/.svg/.pdf
-%          Every subplot on its own as .svg + .png, for layout in Inkscape
-%          (revision of 2026-11-22; manuscript numbering after the revision):
-%            Final layout (2026-12-19): one Supplementary Fig. S3 with the
-%            area matrices only (the main-text connectivity figure is gone):
-%            Figures/FigS3/FigS3a1-a6 sound (AEP) area matrices, one per band
-%            Figures/FigS3/FigS3b1-b6 light (VEP) area matrices
-%            Figures/FigS3/FigS3c1-c6 between-stimuli area matrices
-%            The network views are not in the article; they are still
-%            exported to Figures/FigS3/network_views/ (FigS3net_<a|b|c><band>).
-%          Earlier files are first moved to <folder>/archive/<timestamp>/.
-%          Results/Fig4_wPLI_cluster_<area|electrode>.csv
-%          Results/derived/connectivity_features.mat
+% STATISTICS AND PLOTTING ARE SEPARATE SCRIPTS (2026-12-19).  This script
+% runs the tests; Fig4_connectivity_plot.m draws Supplementary Fig. S3 (the
+% area matrices; a sound, b light, c between stimuli) from the saved results.
+%
 %
 % Runtime: about 70 min on the first run (the permutation test dominates);
 % afterwards the cached result is reused and the figures redraw in seconds.
@@ -315,8 +310,6 @@ for c = 1:nCond
         end
     end
 end
-writetable(resArea, fullfile(dirResults, 'Fig4_wPLI_cluster_area.csv'));
-writetable(resElec, fullfile(dirResults, 'Fig4_wPLI_cluster_electrode.csv'));
 save(resultFile, 'store', 'resArea', 'resElec', ...
     'netT', 'netP', 'elecD', 'elecP', 'areaPairIdx', 'areaPairNames', 'bandEdges', 'bandNames');
 end   % of "if reuseResults"
@@ -326,190 +319,74 @@ for c = 1:nCond
         sum(netP(:, :, c) < 0.05, 'all'), numel(netP(:, :, c)));
 end
 
-% =========================================================================
-% Output folders, and the archive of earlier outputs
-% =========================================================================
-% After the 2026-11-22 revision the AEP and VEP panels form manuscript Fig. 5
-% and the between-stimuli panels Supplementary Fig. S3.  Old figures are never
-% overwritten: every earlier output of this script (the whole-figure files in
-% Figures/ and the single panels) is moved to <folder>/archive/<timestamp>/
-% before anything new is written.
-panelDirSupp = fullfile(dirFigures, 'FigS3');
-panelDirNet  = fullfile(panelDirSupp, 'network_views');
-if ~exist(panelDirSupp, 'dir'), mkdir(panelDirSupp); end
-if ~exist(panelDirNet, 'dir'), mkdir(panelDirNet); end
-stamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-oldSupp = [dir(fullfile(dirFigures, 'Fig4_network_*.*')); dir(fullfile(dirFigures, 'Fig4_areamatrix_*.*')); ...
-           dir(fullfile(panelDirSupp, 'FigS3*.*')); dir(fullfile(panelDirNet, 'FigS3*.*'))];
-if ~isempty(oldSupp)
-    mkdir(fullfile(panelDirSupp, 'archive', stamp));
-    for k = 1:numel(oldSupp)
-        movefile(fullfile(oldSupp(k).folder, oldSupp(k).name), fullfile(panelDirSupp, 'archive', stamp));
-    end
-    fprintf('%d earlier files moved to %s\n', numel(oldSupp), fullfile(panelDirSupp, 'archive', stamp));
-end
-% Every axes that becomes a stand-alone panel is collected here:
-% {axes handle, output folder, file name}.
-panelList = cell(0, 3);
-% Panel letter of each condition in Supplementary Fig. S3:
-% {matrix letter, network letter, folder, prefix}
-condPanel = struct('AEP',     {{'a', 'net_a', panelDirSupp, 'FigS3'}}, ...
-                   'VEP',     {{'b', 'net_b', panelDirSupp, 'FigS3'}}, ...
-                   'Between', {{'c', 'net_c', panelDirSupp, 'FigS3'}});
-
-% =========================================================================
-% FIGURE SET 1: the network diagrams, one figure per stimulus condition
-% =========================================================================
-% Node positions of the diamond layout: PFC top, SSC left, VC right, AC bottom.
-nodePos = struct('PFC', [0 1], 'SSC', [-1 0], 'AC', [0 -1], 'VC', [1 0]);
-% Edge colour = the genotype with the stronger coupling, in the colours used
-% for the genotypes throughout the article (2026-11-22 revision; the earlier
-% red/blue diverging pair is gone).
-colPos = colHet;                          % magenta: Het > WT
-colNeg = colWT;                           % blue   : Het < WT
-
+% ---- 4. Observed cluster mass and sample size for the tables -------------
+% The permutation cache (connectivity_features.mat) keeps the peak t and the
+% p values but not the observed cluster mass.  The mass needs no shuffling:
+% it is recomputed here from the observed t spectrum with exactly the rule
+% of step 3 (largest |sum of t| over runs of neighbouring frequencies above
+% the forming threshold that share a sign).  The rows come in the same order
+% as in the tables (condition, connection, band).
+massArea = []; massElec = []; nWTcol = []; nHetcol = []; nWTcolE = []; nHetcolE = [];
 for c = 1:nCond
-    cond = conditions{c};
-    fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 12], 'Color', 'w');
-    tl = tiledlayout(fig, 2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
-
-
-    for b = 1:nBands
-        ax = nexttile(tl, b); hold(ax, 'on'); axis(ax, 'equal');
-        for k = 1:nAreaPairs
-            a1 = areaPairIdx(k, 1); a2 = areaPairIdx(k, 2);
-            if a1 == a2, continue; end          % homotopic pairs have no edge to draw
-            p1 = nodePos.(areaNames{a1}); p2 = nodePos.(areaNames{a2});
-            tv = netT(k, b, c); qv = netP(k, b, c);
-            if tv >= 0, col = colPos; else, col = colNeg; end
-            if qv < 0.05
-                plot(ax, [p1(1) p2(1)], [p1(2) p2(2)], '-', 'Color', col, 'LineWidth', 2.5);
-            else
-                % not significant: faint and dashed, so the reader can see
-                % that the connection was tested
-                plot(ax, [p1(1) p2(1)], [p1(2) p2(2)], '--', 'Color', [col 0.35], 'LineWidth', 1);
-            end
+    S = store.(conditions{c});
+    fAxis = S.fAxis; pairList = S.pairList; nPairs = size(pairList, 1);
+    isWT  = S.geno == "WT"; isHet = S.geno == "Het";
+    nWT = sum(isWT); nHet = sum(isHet); nAnimals = nWT + nHet;
+    tThresh = tinv(1 - clusterAlpha/2, nAnimals - 2);
+    areaSpec = nan(nAnimals, nAreaPairs, numel(fAxis));
+    for k = 1:nAreaPairs
+        a1 = areaPairIdx(k, 1); a2 = areaPairIdx(k, 2);
+        members = [];
+        for p = 1:nPairs
+            pa = sort([areaOfChannel(pairList(p,1)), areaOfChannel(pairList(p,2))]);
+            if isequal(pa, sort([a1 a2])), members(end+1) = p; end %#ok<SAGROW>
         end
-        % nodes on top of the edges
-        for a = 1:4
-            p = nodePos.(areaNames{a});
-            plot(ax, p(1), p(2), 'o', 'MarkerSize', 18, 'MarkerFaceColor', 'w', 'MarkerEdgeColor', 'k', 'LineWidth', 0.8);
-            text(ax, p(1), p(2), areaNames{a}, 'HorizontalAlignment', 'center', ...
-                'VerticalAlignment', 'middle', 'FontSize', 6.5, 'FontWeight', 'bold');
-        end
-        set(ax, 'XLim', [-1.45 1.45], 'YLim', [-1.45 1.45], 'XColor', 'none', 'YColor', 'none');
-        title(ax, bandLabels{b}, 'FontSize', 8);
-        cp = condPanel.(cond);
-        panelList(end+1, :) = {ax, panelDirNet, sprintf('%s%s%d', cp{4}, cp{2}, b)}; %#ok<SAGROW> % network view, not in the article
+        areaSpec(:, k, :) = mean(S.wpli(:, members, :), 2);
     end
-
-    title(tl, sprintf('wPLI connectivity network, Het vs WT %s %s', condLeadIn{c}, condLabels{c}), ...
-        'FontWeight', 'bold', 'FontSize', 9);
-    subtitle(tl, {['One undirected edge per area pair (both hemispheres averaged).'], ...
-        ['Colour = the genotype with the stronger coupling: magenta Het > WT, blue Het < WT.'], ...
-        ['Solid = survives BH-FDR q < 0.05 in the cluster-mass permutation test; faint dashed = tested, not significant.'], ...
-        ['wPLI is undirected: it carries no lead/lag information, so no edge implies that one area leads the other.']}, ...
-        'FontSize', 6);
-
-    base = fullfile(dirFigures, sprintf('Fig4_network_%s', cond));
-    print(fig, [base '.png'], '-dpng', sprintf('-r%d', figDPI));
-    print(fig, [base '.svg'], '-dsvg');
-    print(fig, [base '.pdf'], '-dpdf');
-end
-
-% =========================================================================
-% FIGURE SET 2: the area matrices, one figure per condition
-% =========================================================================
-% The ten area-pair tests drawn as a 4 x 4 lower triangle: off-diagonal cells
-% are the six inter-area pairs of the network, diagonal cells the homotopic
-% left-right pairs.  Values are the Het - WT band-average wPLI of the area
-% spectra; stars give the cluster-test q of the same cell.
-% Blue-to-yellow colormap (parula), as for every heatmap of the article after
-% the 2026-11-22 revision; the colour limits stay symmetric so 0 is mid-scale.
-cmDiff = parula(256);
-for c = 1:nCond
-    cond = conditions{c};
-    R = resArea(resArea.condition == cond, :);
-    fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 11], 'Color', 'w');
-    tl = tiledlayout(fig, 2, 3, 'TileSpacing', 'tight', 'Padding', 'compact');
-    for b = 1:nBands
-        ax = nexttile(tl, b); hold(ax, 'on');
-        M = nan(4); Q = nan(4);
-        for k = 1:nAreaPairs
-            a1 = areaPairIdx(k, 1); a2 = areaPairIdx(k, 2);
-            row = R.connection == areaPairNames(k) & R.band == bandNames{b};
-            M(max(a1, a2), min(a1, a2)) = R.delta_wPLI_Het_minus_WT(row);
-            Q(max(a1, a2), min(a1, a2)) = R.q_FDR(row);
-        end
-        % Each band gets its own colour scale: wPLI is an order of magnitude
-        % larger at delta than at gamma.
-        cl = max(abs(M), [], 'all'); if cl == 0 || isnan(cl), cl = 0.01; end
-        imagesc(ax, M, 'AlphaData', ~isnan(M));
-        colormap(ax, cmDiff); clim(ax, [-cl cl]);
-        for i = 1:4
-            for j = 1:i
-                if Q(i, j) < 0.05
-                    if Q(i, j) < 0.001, st = '***'; elseif Q(i, j) < 0.01, st = '**'; else, st = '*'; end
-                    % white stars on the dark (blue) end of parula, black elsewhere
-                    if (M(i, j) + cl) / (2 * cl) < 0.35, stCol = 'w'; else, stCol = 'k'; end
-                    text(ax, j, i, st, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
-                        'FontSize', 9, 'FontWeight', 'bold', 'Color', stCol);
+    for level = 1:2
+        if level == 1, dat = areaSpec; nConn = nAreaPairs; else, dat = S.wpli; nConn = nPairs; end
+        for k = 1:nConn
+            for b = 1:nBands
+                fSel = find(fAxis >= bandEdges(b,1) & fAxis <= bandEdges(b,2));
+                y = squeeze(dat(:, k, fSel));
+                m1 = mean(y(isWT, :), 1);  m2 = mean(y(isHet, :), 1);
+                v1 = var(y(isWT, :), 0, 1); v2 = var(y(isHet, :), 0, 1);
+                sePooled = sqrt(v1/nWT + v2/nHet); sePooled(sePooled == 0) = eps;
+                tObs = (m2 - m1) ./ sePooled;
+                sig = abs(tObs) > tThresh;
+                massObs = 0;
+                if any(sig)
+                    edges = diff([0 sig 0]);
+                    starts = find(edges == 1); stops = find(edges == -1) - 1;
+                    for e = 1:numel(starts)
+                        idx = starts(e):stops(e);
+                        sgn = sign(tObs(idx));
+                        for sg = [-1 1]
+                            part = idx(sgn == sg);
+                            if isempty(part), continue; end
+                            if abs(sum(tObs(part))) > abs(massObs), massObs = sum(tObs(part)); end
+                        end
+                    end
+                end
+                if level == 1
+                    massArea(end+1, 1) = massObs; nWTcol(end+1, 1) = nWT; nHetcol(end+1, 1) = nHet; %#ok<SAGROW>
+                else
+                    massElec(end+1, 1) = massObs; nWTcolE(end+1, 1) = nWT; nHetcolE(end+1, 1) = nHet; %#ok<SAGROW>
                 end
             end
         end
-        set(ax, 'YDir', 'reverse', 'XTick', 1:4, 'XTickLabel', areaNames, 'YTick', 1:4, ...
-            'YTickLabel', areaNames, 'FontSize', 6.5, 'TickLength', [0 0], 'XLim', [0.5 4.5], 'YLim', [0.5 4.5]);
-        axis(ax, 'square');
-        title(ax, bandLabels{b}, 'FontSize', 8);
-        cb = colorbar(ax); cb.FontSize = 5.5;
-        cb.Ticks = [-cl 0 cl]; cb.TickLabels = {sprintf('%+.3f', -cl), '0', sprintf('%+.3f', cl)};
-        if b == 3 || b == nBands, cb.Label.String = '\Delta wPLI'; cb.Label.FontSize = 6; end
-        cp = condPanel.(cond);
-        panelList(end+1, :) = {ax, cp{3}, sprintf('%s%s%d', cp{4}, cp{1}, b)}; %#ok<SAGROW>
     end
-    title(tl, sprintf('Area-level wPLI, Het - WT %s %s', condLeadIn{c}, condLabels{c}), ...
-        'FontWeight', 'bold', 'FontSize', 9);
-    subtitle(tl, {['Both hemispheres averaged; diagonal = homotopic left-right pair, off-diagonal = the inter-area pairs of the network view.'], ...
-        ['Stars: cluster-mass permutation test on animal means, BH-FDR within band (* q < 0.05, ** q < 0.01, *** q < 0.001).']}, ...
-        'FontSize', 6);
-    base = fullfile(dirFigures, sprintf('Fig4_areamatrix_%s', cond));
-    print(fig, [base '.png'], '-dpng', sprintf('-r%d', figDPI));
-    print(fig, [base '.svg'], '-dsvg');
-    print(fig, [base '.pdf'], '-dpdf');
 end
+resArea.cluster_mass  = massArea;  resArea.nPermutations = repmat(nPerm, height(resArea), 1);
+resArea.nAnimals_WT   = nWTcol;    resArea.nAnimals_Het  = nHetcol;
+resElec.cluster_mass  = massElec;  resElec.nPermutations = repmat(nPerm, height(resElec), 1);
+resElec.nAnimals_WT   = nWTcolE;   resElec.nAnimals_Het  = nHetcolE;
+% check: the sign of the mass must match the sign of the stored peak t
+assert(all(sign(resArea.cluster_mass) == sign(resArea.peak_cluster_t)), 'cluster mass and peak t disagree');
+writetable(resArea, fullfile(dirResults, 'Fig4_wPLI_cluster_area.csv'));
+writetable(resElec, fullfile(dirResults, 'Fig4_wPLI_cluster_electrode.csv'));
 
-fprintf('\nConnectivity overview (%d panels: area matrix and network view for each of %s) saved to %s\n', ...
-    2*nCond, strjoin(conditions, ', '), dirFigures);
-
-% =========================================================================
-% Every subplot on its own, as SVG and PNG, for layout in Inkscape
-% =========================================================================
-% Each axes is copied, together with its colorbar, into a new figure of its
-% own.  'OuterPosition' = the whole figure lets MATLAB fit the tick labels,
-% title and colorbar inside it.  No panel letters are drawn: they are added
-% in Inkscape.  Every matrix panel keeps the colorbar of its own band.
-for k = 1:size(panelList, 1)
-    ax = panelList{k, 1};
-    objs = ax;
-    if ~isempty(ax.Colorbar), objs = [objs ax.Colorbar]; end %#ok<AGROW>
-    if ~isempty(ax.Legend),   objs = [objs ax.Legend];   end %#ok<AGROW>
-    sizeCm = [5 4.5];
-    f2 = figure('Visible', 'off', 'Color', 'w', 'Units', 'centimeters', 'Position', [2 2 sizeCm]);
-    if ~isMATLABReleaseOlderThan('R2025a'), theme(f2, 'light'); end   % newer releases may draw dark figures
-    copyobj(objs, f2);
-    ax2 = findobj(f2, 'Type', 'axes');
-    if isempty(ax.Colorbar)
-        set(ax2, 'Units', 'normalized', 'OuterPosition', [0 0 1 1]);
-    else
-        % leave room on the right for the colorbar and its label, which a
-        % stand-alone panel always carries
-        set(ax2, 'Units', 'normalized', 'Position', [0.15 0.12 0.58 0.76]);
-        cb2 = findobj(f2, 'Type', 'colorbar');
-        cb2.Label.String = '\Delta wPLI (Het - WT)'; cb2.Label.FontSize = 6;
-    end
-    set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
-    print(f2, fullfile(panelList{k, 2}, [panelList{k, 3} '.png']), '-dpng', sprintf('-r%d', figDPI));
-    print(f2, fullfile(panelList{k, 2}, [panelList{k, 3} '.svg']), '-dsvg');
-    close(f2);
-end
-fprintf('%d single panels saved to %s\n', size(panelList, 1), panelDirSupp);
+% ---- 5. Save what the figure script needs --------------------------------
+save(fullfile(dirDerived, 'plotdata_FigS3.mat'), 'resArea', 'netT', 'netP', 'areaPairIdx', 'areaPairNames', ...
+    'conditions', 'condLabels', 'condLeadIn', 'nBands');
+fprintf('\nStatistics written to Results/; now run Fig4_connectivity_plot.m to draw Fig. S3.\n');
