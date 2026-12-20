@@ -30,8 +30,8 @@ fig = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 18 25], 
 tl = tiledlayout(fig, 5, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
 colA = [0.20 0.20 0.20; 0.35 0.55 0.35; 0.75 0.55 0.15; 0.75 0.30 0.30];   % one colour per area
 
-% (a, b) grand averages with the median peak latency of every component
-mods = {'AEP', 'VEP'}; xl = {[-50 400], [-50 650]};
+% (a, b) grand averages with component names (fixed y-limits for clean alignment)
+mods = {'AEP', 'VEP'}; xl = {[-50 400], [-50 650]}; yl = {[-20 80], [-40 40]};
 compDefs = {compAEP, compVEP};
 for d = 1:2
     G = struct();
@@ -58,16 +58,16 @@ for d = 1:2
         for iG = 1:2
             plot(ax, G(iG).t(tSel), G(iG).wave(iA, tSel), '-', 'Color', genoColors(iG, :), 'LineWidth', 1.1);
         end
-        wv = [G(1).wave(iA, tSel), G(2).wave(iA, tSel)];
-        yr = [min(wv) max(wv)] + [-0.15 0.15] * range(wv);
+        yr = yl{d};
         ylim(ax, yr);
         for iG = 1:2
             for c = 1:numel(comps)
                 tc = G(iG).lat(iA, c);
                 [~, ix] = min(abs(G(iG).t - tc));
-                plot(ax, tc, G(iG).wave(iA, ix), mk{iG}, 'MarkerSize', 4, 'MarkerFaceColor', genoColors(iG, :), ...
-                    'MarkerEdgeColor', 'w', 'LineWidth', 0.4);
-                if iG == 1   % name the component once, beside the WT marker
+                % Median-peak markers removed so they do not appear off-peak on grand-mean traces
+                % plot(ax, tc, G(iG).wave(iA, ix), mk{iG}, 'MarkerSize', 4, 'MarkerFaceColor', genoColors(iG, :), ...
+                %     'MarkerEdgeColor', 'w', 'LineWidth', 0.4);
+                if iG == 1   % name the component once near the WT grand-mean waveform
                     off = 0.07 * diff(yr) * comps(c).sign;
                     text(ax, tc, G(iG).wave(iA, ix) + off, comps(c).name, 'FontSize', 6, ...
                         'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', 'Color', [0.2 0.2 0.2]);
@@ -77,16 +77,17 @@ for d = 1:2
         xline(ax, 0, 'k:'); if d == 2, xline(ax, 500, 'k:'); end
         set(ax, 'FontSize', 7, 'XLim', xl{d});
         xlabel(ax, 'Time (ms)', 'FontSize', 7);
-        if iA == 1, ylabel(ax, 'Amplitude (\muV)', 'FontSize', 8); end
+        % Shared Amplitude (uV) ylabel is added during SVG/Inkscape layout so all 4 traces align identically
+        % if iA == 1, ylabel(ax, 'Amplitude (\muV)', 'FontSize', 8); end
         title(ax, sprintf('%s %s', mods{d}, areaNames{iA}), 'FontWeight', 'normal', 'FontSize', 8.5);
         box(ax, 'off');
         if iA == 1
             text(ax, -0.32, 1.14, char('a' + d - 1), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
         end
         if iA == 4 && d == 2
-            h1 = plot(ax, nan, nan, 'v', 'MarkerFaceColor', colWT, 'MarkerEdgeColor', 'w', 'Color', colWT);
-            h2 = plot(ax, nan, nan, 'o', 'MarkerFaceColor', colHet, 'MarkerEdgeColor', 'w', 'Color', colHet);
-            legend(ax, [h1 h2], {'WT median peak', 'Het median peak'}, 'Box', 'off', 'FontSize', 6, 'Location', 'southeast');
+            h1 = plot(ax, nan, nan, '-', 'Color', colWT, 'LineWidth', 1.1);
+            h2 = plot(ax, nan, nan, '-', 'Color', colHet, 'LineWidth', 1.1);
+            legend(ax, [h1 h2], {'WT', 'Het'}, 'Box', 'off', 'FontSize', 6, 'Location', 'southeast');
         end
     end
 end
@@ -147,9 +148,10 @@ for iA = 1:4
         x = iG + (rand(numel(L), 1) - 0.5) * 0.5 * 0.8;
         scatter(ax, x, L, 10, c, 'filled', 'MarkerFaceAlpha', 0.6);
     end
-    % The shaded strip is the "censored" zone at the lower window edge.
-    patch(ax, [0.5 2.5 2.5 0.5], searchWin(1) + [0 0 edgeTol edgeTol], [0.9 0.3 0.3], ...
-        'FaceAlpha', 0.16, 'EdgeColor', 'none');
+    % The shaded strip at the lower window edge was removed for visual clarity
+    % (100 ms and 300 ms dotted lines + panel e already show lower-edge censoring).
+    % patch(ax, [0.5 2.5 2.5 0.5], searchWin(1) + [0 0 edgeTol edgeTol], [0.9 0.3 0.3], ...
+    %     'FaceAlpha', 0.16, 'EdgeColor', 'none');
     yline(ax, searchWin(1), 'k:', 'LineWidth', 1);
     yline(ax, searchWin(2), 'k:', 'LineWidth', 1);
     set(ax, 'XTick', 1:2, 'XTickLabel', {'WT','Het'}, 'XLim', [0.5 2.5], ...
@@ -215,7 +217,7 @@ panelList = {axWave(1,1), 'FigS2a1', [4.5 4]; axWave(1,2), 'FigS2a2', [4.5 4]; .
              axLat(1), 'FigS2c1', [8 7]; axLat(2), 'FigS2c2', [8 9]; ...
              axP2(1), 'FigS2d1', [4 4.5]; axP2(2), 'FigS2d2', [4 4.5]; ...
              axP2(3), 'FigS2d3', [4 4.5]; axP2(4), 'FigS2d4', [4 4.5]; ...
-             axPct, 'FigS2e', [12 5]};
+             axPct, 'FigS2e', [8.2 7.2]};
 for k = 1:size(panelList, 1)
     ax = panelList{k, 1}; sizeCm = panelList{k, 3};
     objs = ax;
