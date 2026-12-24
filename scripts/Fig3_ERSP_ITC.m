@@ -7,18 +7,28 @@
 %         -1000..-200 ms baseline) and itc (inter-trial phase coherence,
 %         0..1), both computed with EEGLAB newtimef (Morlet wavelets).
 %
-% Panels (manuscript v8.2 Fig. 4; simplified after the 2026-09-28 meeting:
-% only the Het - WT difference is drawn, power and phase locking in separate
-% blocks, auditory left and visual right)
+% FINAL PANEL LAYOUT (2026-12-19): this script computes the statistics for
+% manuscript Fig. 4a-c (ERSP, evoked power) and Fig. 5a-e (ITC, phase
+% locking); Fig3_ERSP_ITC_plot.m draws them.  The a-e letters below are the
+% internal working labels of the original single-figure draft; they map to
+% the final figures as follows:
+%   Fig. 4 (ERSP):  a = Het - WT map (a1 sound/AC, a2 light/VC),
+%                   b = per-area band box plots (b1-b8),
+%                   c = band x area LMEM t map (c1 sound, c2 light)
+%   Fig. 5 (ITC):   a, b, c = same three panel types for ITC,
+%                   d, e = early-window gamma ITC (d sound, e light)
+% (Layout simplified after the 2026-09-28 meeting: only the Het - WT
+% difference is drawn, power and phase locking in separate figures, auditory
+% left and visual right.)  Draft labels:
 %   a  Het - WT ERSP maps, AC for sound and VC for light (animal-level grand
 %      averages), with 2-D cluster-mass permutation clusters outlined (solid
 %      p < 0.05, dashed 0.05 <= p < 0.10, so that every visible blob shows
 %      how far it is from significance).
-%   b  LMEM t statistic of the genotype effect on evoked power for every
+%   b  (draft; final Fig. 4c) LMEM t statistic of the genotype effect on evoked power for every
 %      band x area (delta at the bottom); stars: q_FDR < 0.05.
 %      Evoked window: 0-300 ms (AEP), 0-500 ms (VEP).
-%   c, d  the same for ITC.
-%   e  early-window gamma ITC, one dot per mouse (0-80 ms AEP, 0-140 ms VEP).
+%   c, d  (draft; final Fig. 5a-c) the same for ITC.
+%   e  (draft; final Fig. 5d, e) early-window gamma ITC, one dot per mouse (0-80 ms AEP, 0-140 ms VEP).
 %
 % Outlines in a and c: the maps used to carry pixel-wise t-tests with FDR over
 %   all 3850 pixels.  That correction is so strict that extended blobs with

@@ -204,9 +204,9 @@ R = table(resMeasure, resArea, resEst, resSE, resCILo, resCIHi, resT, resDF, res
     'VariableNames', {'measure', 'area', 'estimate', 'SE', 'CIlow', 'CIhigh', 'tStat', 'DF', 'pValue', 'hedgesG', 'nWT', 'nHet'});
 
 % ---- 4. Two-tier multiple-comparison correction -------------------------
-% TIER 1 (confirmatory, Holm): the four prioritised contrasts, i.e. the
-% early mean potential in the cortical area that receives the stimulus, and
-% for completeness the same two areas in the other modality.  Holm is used
+% TIER 1 (confirmatory, Holm): the two prioritized contrasts (AC early, VC early), i.e. the
+% early mean potential in the cortical area that receives the stimulus
+% (AEP_EarlyMean in AC; VEP_EarlyMean in VC).  Holm is used
 % because this family is small and we want strong control.
 % TIER 2 (exploratory, Benjamini-Hochberg): everything else.
 isPrimary = (strcmp(R.measure, 'AEP_EarlyMean') & strcmp(R.area, 'AC')) | ...

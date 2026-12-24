@@ -98,3 +98,44 @@ which is non-overlapping, with small unassigned gaps between bands and the
 `band_sensitivity.m` repeats the resting-spectra statistics with the contiguous
 (1-4, 4-8, ...) and half-open conventions; only theta is sensitive to where
 its lower edge sits, because power falls steeply between 4 and 5 Hz.
+
+## Final NBD figure-to-script mapping
+
+Authoritative mapping between the final Neurobiology of Disease figures and the
+scripts (script file names keep the numbers of an earlier draft; see the run
+order table above).
+
+| Final figure | Statistics script | Plotting script | Panels |
+|---|---|---|---|
+| Fig. 1 | `Fig1_design_overview.m` (finished by hand: montage, histology, rig photo) | same script | design overview |
+| Fig. 2a-c | `Fig5pre_prestim_basal_PSD.m` | `Fig5pre_prestim_basal_PSD_plot.m` | pre-stimulus resting PSD |
+| Fig. 2d-f | `Fig5prepost_paired_PSD.m` | `Fig5prepost_paired_PSD_plot.m` | same-day pre vs post PSD |
+| Fig. 3 | `Fig2_AEP_VEP.m` (traces, window means, peaks); `Fig2b_ERP_window_means.m` (Table 1, Holm family) | `Fig2_AEP_VEP_plot.m` | AEP / VEP |
+| Fig. 4a-c (ERSP) | `Fig3_ERSP_ITC.m` | `Fig3_ERSP_ITC_plot.m` | a map, b band box plots, c band x area t map |
+| Fig. 5a-e (ITC) | `Fig3_ERSP_ITC.m`; `Fig3b_early_gamma_ITC.m` (Table 2) | `Fig3_ERSP_ITC_plot.m` | a map, b box plots, c t map, d-e early-window gamma ITC |
+| Fig. S1 | `Fig5_basal_PSD.m` | `Fig5_basal_PSD_plot.m` | post-stimulation resting PSD |
+| Fig. S2 | `FigS4_peak_censoring.m` | same script | peak latencies / P2 censoring |
+| Fig. S3 | `Fig4_connectivity.m` | `Fig4_connectivity_plot.m` | wPLI area matrices |
+
+## Sample size and animal identifiers
+
+- **Animal-ID mapping.** `WT098` and `WT143` in the raw file names belong to the
+  **Het** group (`Raw_Data_List.txt` lists them as Het098 / Het143). The genotype is
+  taken from the folder, not from the file name, in `Fig5pre_prestim_basal_PSD.m`;
+  this is reflected in `Fig5pre_QC_per_session.csv`.
+- **Total animals.** 26 unique mice: 13 WT and 13 Het. The 2021 cohort has 7 WT
+  and 8 Het; the 2022 cohort has 6 WT and 5 Het. `WT702` contributes VEP and
+  basal recordings only and `WT937` contributes AEP and pre-stimulus recordings
+  only, so each modality has 25 mice.
+
+## Analysis parameters
+
+- **Time-resolved ERP (`Fig2_AEP_VEP.m`).** `tStep = 5 ms`. The BH-FDR correction is
+  applied jointly across all time points x 4 cortical areas (`pTime(:)`).
+- **Welch PSD (`Fig5pre_prestim_basal_PSD.m`).** `epochLen = 4000` samples (2 s at
+  2 kHz), 50 % overlap, `nfft = 10000` (2.5x zero-padding), so the bin spacing is
+  0.2 Hz. The effective (Rayleigh) resolution of a 2-s window is about 0.65 Hz with
+  the Hamming window.
+- **Band edges.** The endpoints 55 Hz and 65 Hz are included in the low- and
+  high-gamma bands; frequencies strictly between 55 and 65 Hz (bins 55.2-64.8 Hz)
+  are excluded.

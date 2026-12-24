@@ -14,6 +14,7 @@
 /scripts/*
 !/scripts/*.m
 !/scripts/README.md
+!/scripts/compose_figure_NBD.py
 
 # editor and OS files
 .DS_Store

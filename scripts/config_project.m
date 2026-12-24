@@ -63,6 +63,10 @@ gndML = -1.7; gndAP = 1.3;       % ground electrode
 % 31-55, 65-100) so that a frequency on a boundary is never counted twice.
 % The edges are INCLUSIVE at both ends, i.e. the delta band is 1 <= f <= 4.
 % The 56-64 Hz region is left out entirely because of the 60 Hz line noise.
+% NOTE: the endpoints 55 Hz (low-gamma upper edge) and 65 Hz (high-gamma lower
+% edge) are INCLUDED in their bands; the excluded gap is therefore the open
+% interval 55 < f < 65 Hz, i.e. frequency bins at 55.2-64.8 Hz (0.2 Hz
+% resolution) are not assigned to any band.
 bandNames  = {'delta','theta','alpha','beta','lowGamma','highGamma'};
 bandEdges  = [ 1 4;  5 8;  9 12;  14 30;  31 55;  65 100 ];
 bandLabels = {'\delta 1-4','\theta 5-8','\alpha 9-12','\beta 14-30','low-\gamma 31-55','high-\gamma 65-100'};
