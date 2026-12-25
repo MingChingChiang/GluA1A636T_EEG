@@ -1217,8 +1217,21 @@ def export_figure(name: str, svg_root: ET.Element, render: bool = True) -> Tuple
     return out_svg, png_p, pdf_p
 
 
+def _build_from_panel_module(name: str) -> Tuple[ET.Element, dict]:
+    import importlib
+    scripts_dir = str(Path(__file__).resolve().parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    mod = importlib.import_module(f"nbd_panels.{name.lower()}")
+    svg_root, meta = mod.build()
+    meta["figure"] = name
+    meta.setdefault("within_240mm", meta["height_mm"] <= MAX_HEIGHT_MM)
+    return svg_root, meta
+
+
 def main() -> int:
     all_names = ["Fig1", "Fig2", "Fig3", "Fig4", "Fig5", "FigS1", "FigS2", "FigS3"]
+    panel_modules = {"Fig2", "Fig3", "Fig4", "Fig5", "FigS1", "FigS2", "FigS3"}
     parser = argparse.ArgumentParser(description="Compose Neurobiology of Disease 190 mm figures.")
     parser.add_argument("--only", nargs="+", choices=all_names)
     parser.add_argument("--no-render", action="store_true")
@@ -1228,7 +1241,17 @@ def main() -> int:
     args = parser.parse_args()
 
     targets = args.only if args.only else all_names
-    summary = []
+    manifest_path = OUTPUT_DIR / "layout_manifest.json"
+    existing_by_fig: Dict[str, dict] = {}
+    if args.only and manifest_path.exists():
+        try:
+            for item in json.loads(manifest_path.read_text(encoding="utf-8")):
+                if isinstance(item, dict) and "figure" in item:
+                    existing_by_fig[item["figure"]] = item
+        except Exception:
+            pass
+
+    new_by_fig: Dict[str, dict] = {}
 
     for name in targets:
         if args.patch_existing:
@@ -1236,14 +1259,19 @@ def main() -> int:
             vb = [float(v) for v in root.get("viewBox").split()]
             meta = {"figure": name, "width_mm": round(CANVAS_WIDTH_MM, 2), "height_mm": round(vb[3] / PT_PER_MM, 2),
                     "within_240mm": vb[3] / PT_PER_MM <= MAX_HEIGHT_MM, "patched_existing": True}
+            apply_postfixes(name, root)
         elif name == "Fig1":
             root, meta = compose_fig1()
+            apply_postfixes(name, root)
+        elif name in panel_modules:
+            root, meta = _build_from_panel_module(name)
         elif name == "FigS3":
             root, meta = compose_figS3_inlaid()
+            apply_postfixes(name, root)
         else:
             root, meta = compose_standard_figure(STANDARD_SPECS[name])
+            apply_postfixes(name, root)
 
-        apply_postfixes(name, root)
         status = "OK" if meta["within_240mm"] else "EXCEEDS 240mm"
         print(f"[NBD] {name:6s} -> {meta['width_mm']:6.2f} x {meta['height_mm']:6.2f} mm [{status}]")
         out_svg, png_p, pdf_p = export_figure(name, root, render=not args.no_render)
@@ -1252,7 +1280,10 @@ def main() -> int:
             meta["png_path"] = str(png_p)
         if pdf_p:
             meta["pdf_path"] = str(pdf_p)
-        summary.append(meta)
+        new_by_fig[name] = meta
+
+    merged = {**existing_by_fig, **new_by_fig}
+    summary = [merged[n] for n in all_names if n in merged]
 
     for d in [d for d in (OUTPUT_DIR, SYNC_DIR) if d is not None]:
         (d / "layout_manifest.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

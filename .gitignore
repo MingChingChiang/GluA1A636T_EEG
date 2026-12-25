@@ -15,6 +15,9 @@
 !/scripts/*.m
 !/scripts/README.md
 !/scripts/compose_figure_NBD.py
+!/scripts/nbd_panels/
+!/scripts/nbd_panels/*.py
+/scripts/nbd_panels/__pycache__/
 
 # editor and OS files
 .DS_Store
