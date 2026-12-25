@@ -17,14 +17,17 @@ models with the mouse as the biological unit.
 ## Contents
 
 ```
-scripts/           MATLAB scripts: feature extraction, every figure and table
-                   of the article, and the statistics (see scripts/README.md)
-LICENSE            MIT
-CITATION.cff       citation metadata (read by GitHub and Zenodo)
+scripts/             MATLAB scripts: feature extraction, every figure and table
+                     of the article, and the statistics (see scripts/README.md)
+Results/SourceData/  Source data (per-session values and animal means) for all
+                     figures and tables
+LICENSE              MIT
+CITATION.cff         citation metadata (read by GitHub and Zenodo)
 ```
 
-The repository holds code only. The recordings and the intermediate data are
-not included (see Data availability).
+The repository holds the analysis code and all figure/table source data
+(`Results/SourceData/`). The ~27 GB raw continuous Open Ephys recordings and
+intermediate derived data are not included (see Data availability).
 
 ## Requirements
 
@@ -64,11 +67,13 @@ bands, analysis windows) and is executed by each script.
 
 ## Data availability
 
-The recordings belong to Academia Sinica and are not covered by the licence of
-this repository. The raw recordings, the upstream preprocessing (filtering,
-independent component analysis and epoching into single trials) and the
-session-level derived data are available from the corresponding author,
-Shu-Ling Chiu, on reasonable request.
+All figure and table source data (`Results/SourceData/`) are included in this
+repository alongside the analysis scripts. The raw continuous Open Ephys
+recordings (~27 GB), the upstream preprocessing (filtering, independent
+component analysis and epoching into single trials) and the session-level
+derived data belong to Academia Sinica and are not covered by the licence of
+this repository; they are available from the corresponding author, Shu-Ling
+Chiu, upon reasonable request.
 
 ## Licence
 

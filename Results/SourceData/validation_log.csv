@@ -1,0 +1,24 @@
+table,check,contrast,nTests,nUnmatched,maxAbsDiffEstimate,maxAbsDiffP,pass
+"Fig2 / bandpower_allch_sessions",lme,,6,0,3.60822483003176e-16,3.05311331771918e-16,1
+"Fig2 / bandpower_area_sessions",lme,,24,0,4.9960036108132e-16,4.44089209850063e-16,1
+"Fig2 / prepost_pairs_sessions",lme,G_pre,6,0,2.4980018054066e-16,1.66533453693773e-16,1
+"Fig2 / (GxB)",lme,GxB,6,0,4.16333634234434e-17,4.44089209850063e-16,1
+"Fig3 / windowmean_sessions",lme,,20,0,3.5527136788005e-14,4.9960036108132e-16,1
+"FigS2 / peaks_sessions",lme,,64,0,4.9737991503207e-14,4.44089209850063e-16,1
+"Fig4 / band_area_sessions",lme,,48,0,3.77475828372553e-15,4.9960036108132e-16,1
+"Fig5 / band_area_sessions",lme,,48,0,3.46944695195361e-16,4.44089209850063e-16,1
+"Fig5 / early_gamma_ITC_sessions",lme,,16,0,4.85722573273506e-17,4.44089209850063e-16,1
+"FigS3 / wPLI_AEP_animals",meandiff,,60,0,4.44089209850063e-16,NaN,1
+"FigS3 / wPLI_VEP_animals",meandiff,,60,0,4.85722573273506e-17,NaN,1
+"FigS3 / wPLI_Between_animals",meandiff,,60,0,4.71844785465692e-16,NaN,1
+"FigS1 / bandpower_allch_sessions",lme,,6,0,3.60822483003176e-16,3.88578058618805e-16,1
+"FigS1 / bandpower_area_sessions",lme,,24,0,3.88578058618805e-16,4.44089209850063e-16,1
+"FigS2 / P2_latency_sessions PFC WT",median,,1,0,0,NaN,1
+"FigS2 / P2_latency_sessions PFC Het",median,,1,0,0,NaN,1
+"FigS2 / P2_latency_sessions SSC WT",median,,1,0,0,NaN,1
+"FigS2 / P2_latency_sessions SSC Het",median,,1,0,0,NaN,1
+"FigS2 / P2_latency_sessions AC WT",median,,1,0,0,NaN,1
+"FigS2 / P2_latency_sessions AC Het",median,,1,0,0,NaN,1
+"FigS2 / P2_latency_sessions VC WT",median,,1,0,0,NaN,1
+"FigS2 / P2_latency_sessions VC Het",median,,1,0,0,NaN,1
+"Table2 / early_gamma_ITC_stats vs Fig5c,d",crosscheck,,16,0,8.44431754937203e-08,2.70267682600522e-06,1

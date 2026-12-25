@@ -1,14 +1,16 @@
-# This repository publishes the analysis code only.  The project folder also
-# holds the recordings (~27 GB), derived data, results, figures and the
-# manuscript, so everything is ignored by default and the public files are
-# listed explicitly below.  The data are available from the corresponding
-# author on reasonable request (see README.md).
+# This repository publishes the analysis code and figure/table source data.
+# The project folder also holds the raw recordings (~27 GB), derived data,
+# other results, figures and the manuscript, so everything is ignored by
+# default and the public files are listed explicitly below.  The raw
+# recordings are available from the corresponding author on reasonable
+# request (see README.md).
 /*
 !/.gitignore
 !/README.md
 !/LICENSE
 !/CITATION.cff
 !/scripts/
+!/Results/
 
 # inside scripts/: MATLAB code and its README only
 /scripts/*
@@ -19,7 +21,13 @@
 !/scripts/nbd_panels/*.py
 /scripts/nbd_panels/__pycache__/
 
+# inside Results/: finalized SourceData/ only (exclude old archives)
+/Results/*
+!/Results/SourceData/
+/Results/SourceData/archive/
+
 # editor and OS files
 .DS_Store
 *.asv
 *.m~
+~$*
