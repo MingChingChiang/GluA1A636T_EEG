@@ -1063,7 +1063,7 @@ STANDARD_SPECS: Dict[str, FigureSpec] = {
 FIG4A_TREND_DASH = "4,3"          # dash pattern for 0.05 <= p < 0.10 trend contours
 FIG4A_P050_TRANSLATE = (150.5, 38.5)  # new local (x, y) of "p = 0.050" (old 175.22, 34.95)
 FIG5A_HEADERS = ("Auditory stimulation, auditory cortex", "Visual stimulation, visual cortex")
-FIG5A_TITLE_NEW = "Het - WT phase consistency"
+FIG5A_TITLE_NEW = "Mut - WT phase consistency"
 FIG2D_POST_DASH = "4,2.5"         # dash pattern for post-stim PSD traces
 FIG2D_POST_STROKES = ("rgb(140,192,221)", "rgb(232,140,209)")
 S3_ROW_C_OLD, S3_ROW_C_NEW = "Basal", "Between-stimuli"

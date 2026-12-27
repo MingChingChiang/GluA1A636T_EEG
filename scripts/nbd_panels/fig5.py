@@ -74,7 +74,7 @@ LABEL_X_RIGHT = 278.0
 # Panel A header/subtitle lift (local SVG units) for crisp icon clearance
 FIG5A_HEADER_LIFT = 4.8
 FIG5A_HEADERS = ("Auditory Cortex", "Visual Cortex")
-FIG5A_SUBTITLE = "Het - WT phase consistency"
+FIG5A_SUBTITLE = "Mut - WT phase consistency"
 
 # Stimulus icon positions (local Fig5a1/Fig5a2 coords)
 SPEAKER_ICON_POS = (71.5, 23.2)

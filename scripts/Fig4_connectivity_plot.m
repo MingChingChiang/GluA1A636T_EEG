@@ -174,7 +174,7 @@ for k = 1:size(panelList, 1)
         % stand-alone panel always carries
         set(ax2, 'Units', 'normalized', 'Position', [0.15 0.12 0.58 0.76]);
         cb2 = findobj(f2, 'Type', 'colorbar');
-        cb2.Label.String = '\Delta wPLI (Het - WT)'; cb2.Label.FontSize = 6;
+        cb2.Label.String = '\Delta wPLI (Mut - WT)'; cb2.Label.FontSize = 6;
     end
     set(f2, 'PaperUnits', 'centimeters', 'PaperSize', sizeCm, 'PaperPosition', [0 0 sizeCm]);
     print(f2, fullfile(panelList{k, 2}, [panelList{k, 3} '.png']), '-dpng', sprintf('-r%d', figDPI));

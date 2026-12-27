@@ -101,6 +101,7 @@ rng(3);
 % the early ERP windows end (auditory 20-80 ms, visual 40-140 ms).
 earlyWin  = {[0 80], [0 140]};      % ms, for AEP and VEP respectively
 earlyITC  = struct();               % filled inside the dataset loop below
+earlyERSP = struct();               % filled inside the dataset loop below
 tSummary = nan(nBands, 4, 2, 2);   % band x area x measure(ERSP,ITC) x dataset(AEP,VEP)
 qSummary = nan(nBands, 4, 2, 2);
 
@@ -229,25 +230,29 @@ for d = 1:2
     fprintf('\n%s band x area LMEM:\n', dataset); disp(res(res.q_FDR < 0.05, :));
     featStore.(dataset) = struct('info', info, 'erspBand', erspBand, 'itcBand', itcBand, 'evokedWin', evokedWin{d}, 'res', res);
 
-    % ---- 2b. Early-window gamma ITC (panel f) ----------------------------
+    % ---- 2b. Early-window gamma ERSP & ITC -------------------------------
     % Same measure as above but restricted to the first part of the response,
     % and only for the two gamma bands.  The four contrasts in the area that
     % receives the stimulus form a small confirmatory family (Holm); the
     % other areas are exploratory (Benjamini-Hochberg).
     tEarly = tfT >= earlyWin{d}(1) & tfT <= earlyWin{d}(2);
     gammaIdx = find(contains(bandNames, 'amma'));            % lowGamma, highGamma
-    itcEarly = nan(nSess, 4, numel(gammaIdx));
+    itcEarly  = nan(nSess, 4, numel(gammaIdx));
+    erspEarly = nan(nSess, 4, numel(gammaIdx));
     for a = 1:4
         chsA = areaChannels.(areaNames{a});
         for bb = 1:numel(gammaIdx)
             b = gammaIdx(bb);
             fSel = tfF >= bandEdges(b,1) & tfF <= bandEdges(b,2);
-            itcEarly(:, a, bb) = mean(itc(:, chsA, fSel, tEarly), [2 3 4]);
+            itcEarly(:, a, bb)  = mean(itc(:, chsA, fSel, tEarly), [2 3 4]);
+            erspEarly(:, a, bb) = mean(ersp(:, chsA, fSel, tEarly), [2 3 4]);
         end
     end
 
     eEst = nan(4, numel(gammaIdx)); eP = nan(4, numel(gammaIdx)); eG = nan(4, numel(gammaIdx));
     eT = eEst; eDF = eEst; eLo = eEst; eHi = eEst;
+    pEst = nan(4, numel(gammaIdx)); pP = nan(4, numel(gammaIdx)); pG = nan(4, numel(gammaIdx));
+    pT = pEst; pDF = pEst; pLo = pEst; pHi = pEst;
     for a = 1:4
         for bb = 1:numel(gammaIdx)
             % atanh stabilises the variance of a bounded 0-1 coherence value.
@@ -265,6 +270,21 @@ for d = 1:2
             xW = am(animalGeno == "WT"); xH = am(animalGeno == "Het");
             sp = sqrt(((numel(xW)-1)*var(xW) + (numel(xH)-1)*var(xH)) / (numel(xW)+numel(xH)-2));
             eG(a, bb) = (mean(xH) - mean(xW)) / sp * (1 - 3/(4*(numel(xW)+numel(xH))-9));
+
+            % Early-window gamma ERSP (dB, untransformed).
+            tblP = table(erspEarly(:, a, bb), genotype, cohort, animal, ...
+                'VariableNames', {'y','genotype','cohort','animal'});
+            lmeP = fitlme(tblP, 'y ~ genotype + cohort + (1|animal)');
+            rowP = strcmp(lmeP.Coefficients.Name, 'genotype_Het');
+            pEst(a, bb) = lmeP.Coefficients.Estimate(rowP);
+            pP(a, bb)   = lmeP.Coefficients.pValue(rowP);
+            pT(a, bb)   = lmeP.Coefficients.tStat(rowP);  pDF(a, bb) = lmeP.Coefficients.DF(rowP);
+            pLo(a, bb)  = lmeP.Coefficients.Lower(rowP);  pHi(a, bb) = lmeP.Coefficients.Upper(rowP);
+
+            amP = accumarray(animalIdx, erspEarly(:, a, bb), [nAnimals 1], @mean);
+            xWP = amP(animalGeno == "WT"); xHP = amP(animalGeno == "Het");
+            spP = sqrt(((numel(xWP)-1)*var(xWP) + (numel(xHP)-1)*var(xHP)) / (numel(xWP)+numel(xHP)-2));
+            pG(a, bb) = (mean(xHP) - mean(xWP)) / spP * (1 - 3/(4*(numel(xWP)+numel(xHP))-9));
         end
     end
 
@@ -275,6 +295,11 @@ for d = 1:2
         'win', earlyWin{d}, 'bands', {bandNames(gammaIdx)}, 'primary', primaryArea{d}, ...
         'animalIdx', animalIdx, 'animalGeno', animalGeno, 'nAnimals', nAnimals, ...
         't', eT, 'df', eDF, 'lo', eLo, 'hi', eHi, 'nAnimalsWT', nAnimalsWT, 'nAnimalsHet', nAnimalsHet, ...
+        'nSessionsWT', nSessionsWT, 'nSessionsHet', nSessionsHet);
+    earlyERSP.(dataset) = struct('ersp', erspEarly, 'est', pEst, 'p', pP, 'adjP', nan(size(pP)), 'g', pG, ...
+        'win', earlyWin{d}, 'bands', {bandNames(gammaIdx)}, 'primary', primaryArea{d}, ...
+        'animalIdx', animalIdx, 'animalGeno', animalGeno, 'nAnimals', nAnimals, ...
+        't', pT, 'df', pDF, 'lo', pLo, 'hi', pHi, 'nAnimalsWT', nAnimalsWT, 'nAnimalsHet', nAnimalsHet, ...
         'nSessionsWT', nSessionsWT, 'nSessionsHet', nSessionsHet);
 
     % keep the summary statistics; they are all drawn together in panel e
@@ -315,6 +340,34 @@ for i = 1:mS
     k = secKey(i, :); earlyITC.(datasets{k(1)}).adjP(k(2), k(3)) = tmp(i);
 end
 
+% Same correction for early-window gamma ERSP (4 confirmatory Holm, 12 exploratory BH).
+pPrimAllE = []; primKeyE = [];
+pSecAllE  = []; secKeyE  = [];
+for d = 1:2
+    E = earlyERSP.(datasets{d});
+    for a = 1:4
+        for bb = 1:numel(E.bands)
+            if strcmp(areaNames{a}, E.primary)
+                pPrimAllE(end+1) = E.p(a, bb); primKeyE(end+1, :) = [d a bb]; %#ok<SAGROW>
+            else
+                pSecAllE(end+1)  = E.p(a, bb); secKeyE(end+1, :)  = [d a bb]; %#ok<SAGROW>
+            end
+        end
+    end
+end
+[ps, o] = sort(pPrimAllE); mP = numel(ps); adj = nan(mP,1); run0 = 0;
+for i = 1:mP, run0 = max(run0, (mP-i+1)*ps(i)); adj(i) = min(1, run0); end
+tmp = nan(mP,1); tmp(o) = adj;
+for i = 1:mP
+    k = primKeyE(i, :); earlyERSP.(datasets{k(1)}).adjP(k(2), k(3)) = tmp(i);
+end
+[ps, o] = sort(pSecAllE); mS = numel(ps); adj = nan(mS,1); run0 = 1;
+for i = mS:-1:1, run0 = min(run0, mS/i*ps(i)); adj(i) = run0; end
+tmp = nan(mS,1); tmp(o) = adj;
+for i = 1:mS
+    k = secKeyE(i, :); earlyERSP.(datasets{k(1)}).adjP(k(2), k(3)) = tmp(i);
+end
+
 % ---- 5. Result tables ------------------------------------------------------
 % Cluster table for the outlines of the maps (panels a)
 mapClusters = table();
@@ -348,7 +401,7 @@ save(fullfile(dirDerived, sprintf('tf_features%s.mat', sfx)), '-struct', 'featSt
 % drawn, so the horizontal jitter of the dots is exactly as before the split.
 rngState = rng;
 save(fullfile(dirDerived, sprintf('plotdata_Fig4_5%s.mat', sfx)), 'mapStore', 'tSummary', 'qSummary', ...
-    'earlyITC', 'featStore', 'datasets', 'primaryArea', 'earlyWin', 'nBands', 'rngState');
+    'earlyITC', 'earlyERSP', 'featStore', 'datasets', 'primaryArea', 'earlyWin', 'nBands', 'rngState');
 fprintf('\nStatistics written to Results/; now run Fig3_ERSP_ITC_plot.m (same tfSource) to draw Fig. 4 and 5.\n');
 
 % =========================================================================

@@ -87,7 +87,7 @@ for d = 1:2
         if iA == 4 && d == 2
             h1 = plot(ax, nan, nan, '-', 'Color', colWT, 'LineWidth', 1.1);
             h2 = plot(ax, nan, nan, '-', 'Color', colHet, 'LineWidth', 1.1);
-            legend(ax, [h1 h2], {'WT', 'Het'}, 'Box', 'off', 'FontSize', 6, 'Location', 'southeast');
+            legend(ax, [h1 h2], {'WT', 'Mut'}, 'Box', 'off', 'FontSize', 6, 'Location', 'southeast');
         end
     end
 end
@@ -118,7 +118,7 @@ for d = 1:2
     tickFS = 6; if nR > 16, tickFS = 4.5; end
     set(ax, 'YTick', fliplr(yPos), 'YTickLabel', repmat(fliplr(areaNames), 1, numel(compList)), ...
         'YLim', [0.5 nR + 0.5], 'FontSize', tickFS);
-    xlabel(ax, 'Het - WT peak latency (ms, 95% CI)', 'FontSize', 7);
+    xlabel(ax, 'Mut - WT peak latency (ms, 95% CI)', 'FontSize', 7);
     title(ax, sprintf('%s peak latency (descriptive only)', mods{d}), 'FontWeight', 'normal', 'FontSize', 8.5);
     if d == 1
         text(ax, -0.16, 1.08, 'c', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
@@ -154,7 +154,7 @@ for iA = 1:4
     %     'FaceAlpha', 0.16, 'EdgeColor', 'none');
     yline(ax, searchWin(1), 'k:', 'LineWidth', 1);
     yline(ax, searchWin(2), 'k:', 'LineWidth', 1);
-    set(ax, 'XTick', 1:2, 'XTickLabel', {'WT','Het'}, 'XLim', [0.5 2.5], ...
+    set(ax, 'XTick', 1:2, 'XTickLabel', {'WT','Mut'}, 'XLim', [0.5 2.5], ...
         'YLim', searchWin + [-12 12], 'FontSize', 7);
     if iA == 1, ylabel(ax, 'visual P2 latency (ms)', 'FontSize', 8); end
     title(ax, areaNames{iA}, 'FontWeight', 'normal', 'FontSize', 8.5);
@@ -188,7 +188,7 @@ for iA = 1:4
 end
 set(ax, 'XTick', 1:4, 'XTickLabel', areaNames, 'FontSize', 8, 'YLim', [0 70]);
 ylabel(ax, sprintf('%% sessions with P2 peak\nwithin %d ms of the 100 ms edge', edgeTol), 'FontSize', 8);
-legend(ax, {'WT','Het'}, 'Box', 'off', 'Location', 'northwest', 'FontSize', 7);
+legend(ax, {'WT','Mut'}, 'Box', 'off', 'Location', 'northwest', 'FontSize', 7);
 text(ax, -0.075, 1.12, 'e', 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
 title(ax, 'A peak at the window edge is censored, not advanced', 'FontWeight', 'normal', 'FontSize', 8.5);
 box(ax, 'off');

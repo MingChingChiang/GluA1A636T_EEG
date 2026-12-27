@@ -58,7 +58,7 @@ for a = 1:4
     if mod(a, 2) == 1, ylabel(ax, 'log_{10} power (\muV^2/Hz)'); end
     if a == 4     % key on the VC panel (2026-12-19 meeting: every WT/Het key sits on the VC panel)
         legend(ax, h, {sprintf('WT pre (n=%d)', sum(animGeno == "WT")), 'WT post', ...
-            sprintf('Het pre (n=%d)', sum(animGeno == "Het")), 'Het post'}, 'Location', 'northeast', 'Box', 'off');
+            sprintf('Mut pre (n=%d)', sum(animGeno == "Het")), 'Mut post'}, 'Location', 'northeast', 'Box', 'off');
     end
     axA(a) = ax;                                        %#ok<SAGROW> % kept for the single-panel export
 end
@@ -85,7 +85,7 @@ for b = 1:nBands
 end
 yline(ax, 0, 'k:');
 set(ax, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.5 nBands+0.5]);
-ylabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Genotype effect, all channels');
+ylabel(ax, 'Mut - WT, log_{10} power (95% CI)'); title(ax, 'Genotype effect, all channels');
 legend(ax, hb, {'pre', 'post'}, 'Location', 'southeast', 'Box', 'off');
 axB = ax;
 
@@ -100,7 +100,7 @@ end
 yline(ax, 0, 'k:');
 set(ax, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.5 nBands+0.5]);
 ylabel(ax, 'post - pre, log_{10} power (95% CI)'); title(ax, 'Change after stimulation, all channels');
-legend(ax, hc, genoNames, 'Location', 'southeast', 'Box', 'off');
+legend(ax, hc, {'WT', 'Mut'}, 'Location', 'southeast', 'Box', 'off');
 axC = ax;
 
 % ---- Export ---------------------------------------------------------------
@@ -177,7 +177,7 @@ for k = 1:size(panelList, 1)
     if any(strcmp(name, {'Fig2i', 'Fig2j'})), xlabel(ax2, ''); end
     % shorter titles and labels for the small panels; "95% CI" goes in the caption
     if strcmp(name, 'Fig2e')
-        title(ax2, 'Genotype effect'); ylabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
+        title(ax2, 'Genotype effect'); ylabel(ax2, ['Mut ' char(8722) ' WT (log_{10} power)']);
         set(ax2, 'XTickLabelRotation', 0, 'YTick', -0.8:0.2:0.4);
     end
     if strcmp(name, 'Fig2f')
@@ -189,7 +189,7 @@ for k = 1:size(panelList, 1)
     lg = findobj(f2, 'Type', 'legend');
     set(lg, 'FontName', 'Arial', 'FontSize', 7, 'ItemTokenSize', [12 8]);
     if strcmp(name, 'Fig2d4')    % 2 x 2 key, clear of the spectra; n per genotype is in the a4 key (same mice)
-        set(lg, 'String', {'WT pre', 'WT post', 'Het pre', 'Het post'}, 'NumColumns', 1, ...
+        set(lg, 'String', {'WT pre', 'WT post', 'Mut pre', 'Mut post'}, 'NumColumns', 1, ...
             'ItemTokenSize', [9 6], 'Location', 'northeast');
     end
     if strcmp(name, 'Fig2e'),  set(lg, 'ItemTokenSize', [9 6], 'Location', 'southeast'); end   % the empty corner of e

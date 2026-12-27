@@ -542,13 +542,18 @@ def lift_trace_title(
 
 
 def strip_vc_legend(sub_g: ET.Element) -> None:
-    """Remove MATLAB's WT/Het legend lines and text from AEP VC (a4) and VEP VC (b4)."""
+    """Remove MATLAB's WT/Mut legend lines and text from AEP VC (a4) and VEP VC (b4)."""
     for parent in list(sub_g.iter()):
         for ch in list(parent):
             tag = ch.tag.split("}")[-1]
             if tag == "g":
                 tr = ch.attrib.get("transform", "")
-                if tr in ("translate(104.5,40.75)", "translate(104.5,48.75)"):
+                if tr in (
+                    "translate(104,40.75)",
+                    "translate(104,48.75)",
+                    "translate(104.5,40.75)",
+                    "translate(104.5,48.75)",
+                ):
                     parent.remove(ch)
             elif tag == "line":
                 try:
@@ -558,7 +563,7 @@ def strip_vc_legend(sub_g: ET.Element) -> None:
                     y2 = float(ch.attrib.get("y2", "-1"))
                 except ValueError:
                     continue
-                if abs(x1 - 71.5) < 0.2 and abs(x2 - 101.5) < 0.2 and (
+                if abs(x1 - 71.0) < 0.8 and abs(x2 - 101.0) < 0.8 and (
                     (abs(y1 - 40.75) < 0.2 and abs(y2 - 40.75) < 0.2)
                     or (abs(y1 - 48.75) < 0.2 and abs(y2 - 48.75) < 0.2)
                 ):
@@ -566,11 +571,11 @@ def strip_vc_legend(sub_g: ET.Element) -> None:
 
 
 def add_ssc_legend(sub_g: ET.Element, x_line_start: float, y_wt: float, dy: float = 8.2) -> None:
-    """Add a compact pure-vector WT / Het legend in empty upper-right space of SSC."""
-    lg = ET.SubElement(sub_g, _svg("g"), {"id": "legend_wt_het_ssc"})
+    """Add a compact pure-vector WT / Mut legend in empty upper-right space of SSC."""
+    lg = ET.SubElement(sub_g, _svg("g"), {"id": "legend_wt_mut_ssc"})
     line_len = 15.0
     x_text = x_line_start + line_len + 3.0
-    for idx, (label, color) in enumerate([("WT", "#0073b3"), ("Het", "#cc0099")]):
+    for idx, (label, color) in enumerate([("WT", "#0073b3"), ("Mut", "#cc0099")]):
         yy = y_wt + idx * dy
         ET.SubElement(
             lg,

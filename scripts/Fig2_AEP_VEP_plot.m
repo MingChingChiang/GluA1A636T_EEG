@@ -103,7 +103,7 @@ for d = 1:2
                     'FontSize', 7, 'Color', [0.30 0.30 0.40], 'Clipping', 'off');
             end
         end
-        if a == 4, legend(ax, hLine, {'WT', 'Het'}, 'Location', 'northeast', 'Box', 'off', 'FontSize', 6.5); end
+        if a == 4, legend(ax, hLine, {'WT', 'Mut'}, 'Location', 'northeast', 'Box', 'off', 'FontSize', 6.5); end
     end
 
     % ---- 2. Panels c, d: genotype effect on the WINDOW MEANS (primary) --------
@@ -145,7 +145,7 @@ for d = 1:2
     end
     set(axW, 'XTick', xPosW, 'XTickLabel', tickLab, 'TickLabelInterpreter', 'tex', 'XTickLabelRotation', 0, ...
         'XLim', [0.4, max(xPosW) + 0.6], 'YLim', ylW, 'FontSize', 7, 'TickDir', 'out', 'Box', 'off');
-    ylabel(axW, {'Het - WT mean potential', '(\muV, 95% CI)'}, 'FontSize', 7);
+    ylabel(axW, {'Mut - WT mean potential', '(\muV, 95% CI)'}, 'FontSize', 7);
     text(axW, -0.06, 1.04, char('b' + 2*(d-1)), 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
 
 

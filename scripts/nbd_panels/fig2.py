@@ -145,13 +145,13 @@ def patch_fig2c_lift_title(g: ET.Element, dy: float = -3.3) -> None:
 
 
 def patch_fig2a4_legend(g: ET.Element) -> None:
-    """Remove '(n=5)' and '(n=7)' from WT / Het legend in Panel A4."""
+    """Remove '(n=5)' and '(n=7)' from WT / Mut legend in Panel A4."""
     for el in g.iter():
         if el.tag.endswith("text") and el.text:
             if "WT" in el.text and "n=" in el.text:
                 el.text = "WT"
-            elif "Het" in el.text and "n=" in el.text:
-                el.text = "Het"
+            elif ("Mut" in el.text or "Het" in el.text) and "n=" in el.text:
+                el.text = "Mut"
 
 
 def patch_fig2e_italic_q(g: ET.Element) -> None:
@@ -275,11 +275,11 @@ def patch_fig2f_capitalize_pre(g: ET.Element) -> None:
 
 
 def add_fig2f_legend(parent: ET.Element, x_left: float, y_center: float) -> None:
-    """Add crisp pure-vector WT / Het legend in the colorbar column to the right of Panel F."""
+    """Add crisp pure-vector WT / Mut legend in the colorbar column to the right of Panel F."""
     lg = ET.SubElement(parent, f"{{{SVG_NS}}}g", {"id": "panel_F_legend"})
     items = [
         ("WT", COLOR_WT, -6.5),
-        ("Het", COLOR_HET, 6.5),
+        ("Mut", COLOR_HET, 6.5),
     ]
     for label, color, dy in items:
         cy = y_center + dy

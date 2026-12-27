@@ -220,7 +220,7 @@ for g = 1:2
             plot(ax, [x1 - xBar, x1], [y0 y0], 'k', 'LineWidth', 1);
             plot(ax, [x1 x1], [y0, y0 + yBar], 'k', 'LineWidth', 1);
         end
-        if a == 1, text(ax, -0.05, 0.5, sprintf('%s\n%s', genoNames{g}, sel.animal(g)), 'Units', 'normalized', ...
+        if a == 1, gDisp = genoNames{g}; if strcmp(gDisp, 'Het'), gDisp = 'Mut'; end; text(ax, -0.05, 0.5, sprintf('%s\n%s', gDisp, sel.animal(g)), 'Units', 'normalized', ...
                 'HorizontalAlignment', 'right', 'FontSize', 7, 'Color', genoColors(g, :)); end
     end
 end

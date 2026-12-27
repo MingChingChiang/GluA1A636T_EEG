@@ -384,11 +384,11 @@ def rescale_wave_path_y(d: str, map_y: Callable[[float], float]) -> str:
 
 
 def add_trace_legend_ne(root: ET.Element, x_line0: float, x_line1: float, y_wt: float, y_het: float) -> None:
-    """Add a crisp pure-vector WT/Het trace legend inside the northeast corner."""
+    """Add a crisp pure-vector WT/Mut trace legend inside the northeast corner."""
     # Find the main drawing <g> (last child of root)
     main_g = list(root)[-1]
     x_txt = x_line1 + 2.5
-    for label, col, y in (("WT", "rgb(0,115,179)", y_wt), ("Het", "rgb(204,0,153)", y_het)):
+    for label, col, y in (("WT", "rgb(0,115,179)", y_wt), ("Mut", "rgb(204,0,153)", y_het)):
         ET.SubElement(
             main_g,
             f"{{{SVG_NS}}}line",
@@ -467,13 +467,13 @@ def rescale_wave_svg_ylim(
             if strip_legend:
                 if tag == "g" and "transform" in ch.attrib:
                     tr = ch.attrib["transform"]
-                    if "translate(110.5,77.5)" in tr or "translate(110.5,85)" in tr:
+                    if any(t in tr for t in ("translate(109.5,77.5)", "translate(109.5,85)", "translate(110.5,77.5)", "translate(110.5,85)")):
                         to_remove.append(ch)
                         continue
                 if tag == "line":
                     x1, x2 = ch.attrib.get("x1", ""), ch.attrib.get("x2", "")
                     y1, y2 = ch.attrib.get("y1", ""), ch.attrib.get("y2", "")
-                    if x1 == "77.5" and x2 == "107.5" and y1 == y2 and y1 in ("77.5", "85"):
+                    if x1 in ("76.5", "77.5") and x2 in ("106.5", "107.5") and y1 == y2 and y1 in ("77.5", "85"):
                         to_remove.append(ch)
                         continue
 

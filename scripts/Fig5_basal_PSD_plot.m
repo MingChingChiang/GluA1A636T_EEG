@@ -68,7 +68,7 @@ for a = 1:4
     % repeated text.
     if a >= 3, xlabel(ax, 'Frequency (Hz)'); end
     if mod(a, 2) == 1, ylabel(ax, 'log_{10} power (\muV^2/Hz)'); end
-    if a == 4, legend(ax, hLine, {'WT', 'Het'}, 'Location', 'northeast', 'Box', 'off'); end
+    if a == 4, legend(ax, hLine, {'WT', 'Mut'}, 'Location', 'northeast', 'Box', 'off'); end
     axA(a) = ax;                                        %#ok<SAGROW> % kept for the single-panel export
 end
 
@@ -88,7 +88,7 @@ for b = 1:nBands
 end
 set(ax, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'XLim', [0.5 nBands+0.5], ...
     'YLim', [yRangeB(1) - 0.08 * ySpanB, max(yRangeB(2), 0) + 0.30 * ySpanB]);
-ylabel(ax, 'Het - WT, log_{10} power (95% CI)'); title(ax, 'Band power, all channels');
+ylabel(ax, 'Mut - WT, log_{10} power (95% CI)'); title(ax, 'Band power, all channels');
 axB = ax;
 
 % (c) band x area map of the t statistic
@@ -97,7 +97,7 @@ imagesc(ax, tMapA'); axis(ax, 'ij');         % bands on x (delta left), areas on
 % Blue-to-yellow colormap (parula), as for the other heatmaps of the article
 % after the 2026-11-22 revision; symmetric limits keep t = 0 mid-scale.
 colormap(ax, parula(256));
-cl = max(abs(tMapA(:))); clim(ax, [-cl cl]); cb = colorbar(ax); cb.Label.String = 't (Het vs WT)';
+cl = max(abs(tMapA(:))); clim(ax, [-cl cl]); cb = colorbar(ax); cb.Label.String = 't (Mut vs WT)';
 set(ax, 'YTick', 1:4, 'YTickLabel', areaNames, 'XTick', 1:nBands, 'XTickLabel', bandTicks, 'TickLength', [0 0]);
 hold(ax, 'on');
 for b = 1:nBands, for a = 1:4
@@ -157,7 +157,7 @@ for k = 1:size(panelList, 1)
     end
     if ~panelList{k, 5}, ylabel(ax2, ''); end
     if strcmp(panelList{k, 2}, 'FigS1b')
-        title(ax2, 'All channels'); ylabel(ax2, ['Het ' char(8722) ' WT (log_{10} power)']);
+        title(ax2, 'All channels'); ylabel(ax2, ['Mut ' char(8722) ' WT (log_{10} power)']);
         set(ax2, 'XTickLabelRotation', 0);
     end
     if strcmp(panelList{k, 2}, 'FigS1c')

@@ -62,7 +62,7 @@ if ~isMATLABReleaseOlderThan('R2025a'), theme(fig, 'light'); end
 tl  = tiledlayout(fig, 21, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 blockRow  = [1 9];
 colTitle  = {'Auditory stimulation, auditory cortex', 'Visual stimulation, visual cortex'};
-mapTitle  = {'Het - WT evoked power', 'Het - WT phase locking'};
+mapTitle  = {'Mut - WT evoked power', 'Mut - WT phase locking'};
 mapCLim   = {[-2 2], [-0.15 0.15]};
 mapLabel  = {'\Delta ERSP (dB)', '\Delta ITC'};
 letters   = {'a', 'b'; 'c', 'd'};          % block x (map, summary)
@@ -117,7 +117,7 @@ for m = 1:2
         % 2026-12-19 meeting: frequency bands on the x axis (delta left),
         % areas on the y axis (PFC top), as in Fig. 2c.
         imagesc(ax, tSummary(:, :, m, d)'); axis(ax, 'ij');
-        panelList(end+1, :) = {ax, sprintf('Fig%dc%d', 3 + m, d), 't (Het vs WT)', [8.5 6.5], areaNames, ''}; %#ok<SAGROW>
+        panelList(end+1, :) = {ax, sprintf('Fig%dc%d', 3 + m, d), 't (Mut vs WT)', [8.5 6.5], areaNames, ''}; %#ok<SAGROW>
         colormap(ax, cmDiff); clim(ax, [-5 5]); hold(ax, 'on');
         for b = 1:nBands, for a = 1:4
             if qSummary(b, a, m, d) < 0.05
@@ -127,7 +127,7 @@ for m = 1:2
         end, end
         set(ax, 'YTick', 1:4, 'YTickLabel', areaNames, 'XTick', 1:nBands, 'XTickLabel', bandTicks, ...
             'XTickLabelRotation', 0, 'TickLength', [0 0], 'FontSize', 6.5);
-        if d == 2, set(ax, 'YTickLabel', []); cb = colorbar(ax); cb.FontSize = 6; cb.Label.String = 't (Het vs WT)'; end
+        if d == 2, set(ax, 'YTickLabel', []); cb = colorbar(ax); cb.FontSize = 6; cb.Label.String = 't (Mut vs WT)'; end
         if d == 1
             text(ax, -0.22, 1.10, letters{m, 2}, 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
         end
@@ -185,6 +185,58 @@ for d = 1:2
     text(axF, -0.15, 1.10, eLetters{d}, 'Units', 'normalized', 'FontWeight', 'bold', 'FontSize', 11, 'Tag', 'panelLetter');
     box(axF, 'off');
     panelList(end+1, :) = {axF, ['Fig5' char('c' + d)], '', [8.5 6.5], {}, 'ITC (early window)'}; %#ok<SAGROW>
+end
+
+% Panels Fig4d (auditory) and Fig4e (visual): early-window gamma ERSP (dB),
+% one dot per mouse, EXACT same visual style and dimensions as Fig5d/Fig5e.
+if exist('earlyERSP', 'var')
+    figEarlyE = figure('Visible', 'off', 'Units', 'centimeters', 'Position', [2 2 17 6.5], 'Color', 'w');
+    if ~isMATLABReleaseOlderThan('R2025a'), theme(figEarlyE, 'light'); end
+    tlE = tiledlayout(figEarlyE, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+    for d = 1:2
+        axE = nexttile(tlE, d);
+        hold(axE, 'on');
+        E = earlyERSP.(datasets{d});
+        xPos = 0; xtickPos = []; xtickLab = {};
+        for a = 1:4
+            for bb = 1:numel(E.bands)
+                xPos = xPos + 1;
+                am = accumarray(E.animalIdx, E.ersp(:, a, bb), [E.nAnimals 1], @mean);
+                isH = E.animalGeno == "Het";
+                alph = 0.25; if strcmp(areaNames{a}, E.primary), alph = 0.8; end
+                lineAlph = 0.35; if strcmp(areaNames{a}, E.primary), lineAlph = 1; end
+                boxW = 0.26;
+                for g = 1:2
+                    if g == 1, v = am(~isH); col = colWT; xc = xPos - 0.17;
+                    else,      v = am( isH); col = colHet; xc = xPos + 0.17; end
+                    qs = prctile(v, [25 50 75]); iq = qs(3) - qs(1);
+                    pc = [min(v(v >= qs(1) - 1.5 * iq)), qs, max(v(v <= qs(3) + 1.5 * iq))];
+                    plot(axE, xc * [1 1], pc([1 2]), '-', 'Color', [col lineAlph], 'LineWidth', 0.8);
+                    plot(axE, xc * [1 1], pc([4 5]), '-', 'Color', [col lineAlph], 'LineWidth', 0.8);
+                    plot(axE, xc + boxW/4*[-1 1], [pc(1) pc(1)], '-', 'Color', [col lineAlph], 'LineWidth', 0.8);
+                    plot(axE, xc + boxW/4*[-1 1], [pc(5) pc(5)], '-', 'Color', [col lineAlph], 'LineWidth', 0.8);
+                    patch(axE, xc + boxW/2*[-1 1 1 -1], [pc(2) pc(2) pc(4) pc(4)], col, ...
+                        'FaceAlpha', 0.15 * lineAlph, 'EdgeColor', col, 'EdgeAlpha', lineAlph, 'LineWidth', 0.8);
+                    plot(axE, xc + boxW/2*[-1 1], [pc(3) pc(3)], '-', 'Color', [col lineAlph], 'LineWidth', 1.6);
+                    scatter(axE, xc + (rand(numel(v), 1) - 0.5) * boxW * 0.8, v, 9, col, 'filled', 'MarkerFaceAlpha', alph);
+                end
+                if E.adjP(a, bb) < 0.05
+                    if E.adjP(a, bb) < 0.001, st = '***'; elseif E.adjP(a, bb) < 0.01, st = '**'; else, st = '*'; end
+                    text(axE, xPos, max(am) + 0.06*range(am), st, 'HorizontalAlignment', 'center', 'FontSize', 9);
+                end
+                if strcmp(E.bands{bb}, 'lowGamma'), bs = 'low-\gamma'; else, bs = 'high-\gamma'; end
+                xtickPos(end+1) = xPos;                                  %#ok<SAGROW>
+                xtickLab{end+1}  = sprintf('%s %s', areaNames{a}, bs);   %#ok<SAGROW>
+            end
+        end
+        yline(axE, 0, ':', 'Color', [0.6 0.6 0.6]);
+        set(axE, 'XTick', xtickPos, 'XTickLabel', xtickLab, 'XLim', [0.4 xPos+0.6], ...
+            'FontSize', 6.5, 'TickLabelInterpreter', 'tex', 'XTickLabelRotation', 45);
+        ylabel(axE, 'ERSP (dB, early window)', 'FontSize', 7);
+        title(axE, sprintf('%s  %g-%g ms', datasets{d}, earlyWin{d}(1), earlyWin{d}(2)), 'FontSize', 7.5);
+        box(axE, 'off');
+        panelList(end+1, :) = {axE, ['Fig4' char('c' + d)], '', [8.5 6.5], {}, 'ERSP (dB, early window)'}; %#ok<SAGROW>
+    end
 end
 
 % ---- 2. Quantification of the band x area summaries (2026-12-19) -------
@@ -293,6 +345,7 @@ for k = 1:numel(quantFigs)
 end
 fprintf('%d quantification panels saved to %s and %s\n', numel(quantFigs), panelDir4, panelDir5);
 close(fig);
+if exist('figEarlyE', 'var'), close(figEarlyE); end
 
 % =========================================================================
 function exportPanel(ax, outDir, name, cbLabel, sizeCm, yTickLab, yLab, dpi)
