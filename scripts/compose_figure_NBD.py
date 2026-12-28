@@ -496,7 +496,12 @@ def compose_fig1() -> Tuple[ET.Element, Dict]:
         cid = child.get("id") or ""
         if not cid.endswith("_g124"):
             g_d.remove(child)
-    g_d.attrib["transform"] = f"translate(0.000, {d_ty:.3f}) scale({scale_d:.6f})"
+    # Align Panel D's right edge (100 uV label) flush with Panel C's rightmost
+    # Post-Stim resting box border (x2 = 526.684 pt; delta = 0.000 pt).
+    # Pure translate keeps traces, scale bars, and text undistorted and places
+    # WT (28.63 pt) / Mut (27.41 pt) neatly aligned under Panel A's SSC (29.10 pt).
+    d_tx = 10.825
+    g_d.attrib["transform"] = f"translate({d_tx:.3f}, {d_ty:.3f}) scale({scale_d:.6f})"
     svg_root.append(g_d)
 
     # 3) Uniform uppercase panel labels A, B, C, D
