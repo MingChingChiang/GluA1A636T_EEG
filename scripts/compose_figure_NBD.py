@@ -480,6 +480,12 @@ def compose_fig1() -> Tuple[ET.Element, Dict]:
     svg_root = create_canvas(total_h_pt)
 
     # 1) Panels A-C from Fig1a-c.svg, stripping white background & inline title paths
+    # Slightly scale Fig1a-c (0.96182x) so Panel C's rightmost Post-Stim resting
+    # box border (x2 = 506.577 pt) aligns strictly (0.00 pt) with Panel D's
+    # vertical 100 uV scale bar line (line119 x2 = 506.577 pt), leaving full
+    # unclipped room (11.90 pt margin) for the 100 uV text label inside 190 mm.
+    abc_align_factor = 506.577 / 526.684
+    scale_abc_aligned = scale_abc * abc_align_factor
     g_abc, _, _ = load_svg_as_group(fig1abc_svg, "panel_ABC", "nbd_fig1abc", strip_bg=True)
     strip_suffixes = ("_path1", "_path3", "_path5", "_path22", "_path24")
     for parent in list(g_abc.iter()):
@@ -487,7 +493,7 @@ def compose_fig1() -> Tuple[ET.Element, Dict]:
             cid = child.get("id") or ""
             if any(cid.endswith(s) for s in strip_suffixes):
                 parent.remove(child)
-    g_abc.attrib["transform"] = f"scale({scale_abc:.6f})"
+    g_abc.attrib["transform"] = f"translate(0.000, 4.000) scale({scale_abc_aligned:.6f})"
     svg_root.append(g_abc)
 
     # 2) Panel D (WT/Het raw traces) from USER_FIG1_SVG (keep only g124)
@@ -496,17 +502,17 @@ def compose_fig1() -> Tuple[ET.Element, Dict]:
         cid = child.get("id") or ""
         if not cid.endswith("_g124"):
             g_d.remove(child)
-    # Align Panel D's right edge (100 uV label) flush with Panel C's rightmost
-    # Post-Stim resting box border (x2 = 526.684 pt; delta = 0.000 pt).
-    # Pure translate keeps traces, scale bars, and text undistorted and places
-    # WT (28.63 pt) / Mut (27.41 pt) neatly aligned under Panel A's SSC (29.10 pt).
+    # Pure translate keeps traces, scale bars, and text undistorted.
+    # Panel D's vertical 100 uV scale bar line (x2 = 506.577 pt) aligns 0.00 pt
+    # with Panel C's Post-Stim resting box right border (x2 = 506.577 pt), and
+    # WT (28.63 pt) / Mut (27.41 pt) align neatly under Panel A's SSC (27.98 pt).
     d_tx = 10.825
     g_d.attrib["transform"] = f"translate({d_tx:.3f}, {d_ty:.3f}) scale({scale_d:.6f})"
     svg_root.append(g_d)
 
     # 3) Uniform uppercase panel labels A, B, C, D
     labels_g = ET.Element(f"{{{SVG_NS}}}g", {"id": "panel_labels"})
-    for lbl, lx, ly in [("A", 10.0, 18.0), ("B", 183.0, 18.0), ("C", 183.0, 170.0), ("D", 10.0, 286.0)]:
+    for lbl, lx, ly in [("A", 10.0, 18.0), ("B", 176.0, 18.0), ("C", 176.0, 166.0), ("D", 10.0, 286.0)]:
         add_label(labels_g, lbl, lx, ly)
     svg_root.append(labels_g)
 
